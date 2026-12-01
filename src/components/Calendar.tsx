@@ -1,10 +1,11 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { dispatch, useAppState } from "../hooks/useAppRuntime";
-import { getMonthDays, getNepaliMonthName } from "../utils/nepali-calendar";
+import { getCurrentDate, getMonthDays, getNepaliMonthName } from "../utils/nepali-calendar";
 
 const Calendar = () => {
 	const state = useAppState();
-	const { viewYear, viewMonth, markedDates, currentDate, isSyncing } = state;
+	const { viewYear, viewMonth, markedDates, isSyncing } = state;
+	const currentDate = getCurrentDate();
 
 	const { startWeekday, daysInMonth } = getMonthDays(viewYear, viewMonth);
 	const monthName = getNepaliMonthName(viewMonth);

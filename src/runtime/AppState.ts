@@ -2,7 +2,6 @@ import type { User } from "@supabase/supabase-js";
 import { Option } from "effect";
 import type {
 	MarkedDatesMap,
-	NepaliDate,
 	Organization,
 	OrganizationId,
 	Theme,
@@ -28,7 +27,6 @@ export interface AppState {
 	// Calendar View
 	readonly viewYear: number;
 	readonly viewMonth: number;
-	readonly currentDate: NepaliDate;
 
 	// Theme
 	readonly theme: Theme;
@@ -59,7 +57,6 @@ export const initialAppState: AppState = {
 	isSyncing: false,
 	viewYear: getCurrentDate().year,
 	viewMonth: getCurrentDate().month,
-	currentDate: getCurrentDate(),
 	theme: "dark",
 	globalAlert: Option.none(),
 	globalConfirm: Option.none(),

@@ -1,6 +1,5 @@
-import { Effect, type Fiber, Option, Queue, Ref, Schedule, Stream, SubscriptionRef } from "effect";
+import { Effect, type Fiber, Option, Queue, Ref, Stream, SubscriptionRef } from "effect";
 import type { Theme } from "../types/app.types";
-import { getCurrentDate } from "../utils/nepali-calendar";
 import type { AppIntent } from "./AppIntent";
 import { type AppState, initialAppState } from "./AppState";
 import { handleAuthChanged, handleLogin, handleSignUp } from "./handlers/authHandlers";
@@ -58,15 +57,6 @@ export const appProgram = Effect.gen(function* () {
 		Stream.runDrain,
 		Effect.forkDaemon,
 	);
-
-	// 3. Clock tick (updates currentDate every 60s)
-	yield* Effect.repeat(
-		Effect.gen(function* () {
-			const now = getCurrentDate();
-			yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, currentDate: now }));
-		}),
-		Schedule.spaced("60 seconds"),
-	).pipe(Effect.forkDaemon);
 
 	// 4. Install Prompt Stream
 	yield* installService.installEvents.pipe(
