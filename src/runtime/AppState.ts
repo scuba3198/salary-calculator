@@ -1,13 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { Option } from "effect";
-import type {
-	MarkedDatesMap,
-	NepaliDate,
-	Organization,
-	OrganizationId,
-	Theme,
-	UserId,
-} from "../types/app.types";
+import type { MarkedDatesMap, Organization, OrganizationId, Theme } from "../types/app.types";
 import { getCurrentDate } from "../utils/nepali-calendar";
 import type { AppIntent } from "./AppIntent";
 
@@ -29,7 +22,6 @@ export interface AppState {
 	// Calendar View
 	readonly viewYear: number;
 	readonly viewMonth: number;
-	readonly currentDate: NepaliDate;
 
 	// Theme
 	readonly theme: Theme;
@@ -40,33 +32,26 @@ export interface AppState {
 		readonly message: string;
 		readonly intentOnConfirm: AppIntent;
 	}>;
-	readonly isInstallPromptVisible: boolean;
 }
+
+export const guestOrganization: Organization = {
+	id: "guest" as OrganizationId,
+	name: "Guest Workspace",
+	hourly_rate: 500,
+	daily_hours: 8,
+	tds_percentage: Option.some(10),
+};
 
 export const initialAppState: AppState = {
 	user: Option.none(),
 	loadingAuth: true,
-	organizations: [
-		{
-			id: "guest" as OrganizationId,
-			name: "Guest Workspace",
-			hourly_rate: 500,
-			daily_hours: 8,
-			tds_percentage: Option.some(10),
-			user_id: "" as UserId,
-			color: Option.none(),
-			created_at: Option.some(new Date().toISOString()),
-			updated_at: Option.none(),
-		},
-	],
+	organizations: [guestOrganization],
 	currentOrgId: Option.some("guest" as OrganizationId),
 	markedDates: {},
 	isSyncing: false,
 	viewYear: getCurrentDate().year,
 	viewMonth: getCurrentDate().month,
-	currentDate: getCurrentDate(),
 	theme: "dark",
 	globalAlert: Option.none(),
 	globalConfirm: Option.none(),
-	isInstallPromptVisible: false,
 };

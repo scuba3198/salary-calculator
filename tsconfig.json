@@ -3,7 +3,6 @@
 	"compilerOptions": {
 		"target": "ES2022",
 		"useDefineForClassFields": true,
-		"plugins": [{ "name": "@effect/language-service" }],
 		"lib": [
 			"ES2022",
 			"DOM",
@@ -23,10 +22,5 @@
 	},
 	"include": [
 		"src"
-	],
-	"references": [
-		{
-			"path": "./tsconfig.node.json"
-		}
 	]
 }

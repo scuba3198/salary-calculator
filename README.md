@@ -68,12 +68,11 @@ graph TD
 ### 🛡️ Smart Guest Protocol
 > **No account? No problem.**
 *   **Instant Access**: Use the full suite of tools immediately via "Transient Guest Mode".
-*   **Effect Persistence**: Your settings and dates are safely synced to `localStorage` via an Effect stream.
-*   **Merge Catalyst**: When you're ready to create an account, existing guest data is automatically migrated. **Zero data loss.**
+*   **Saved in this browser**: Guest workspace names, rates, daily hours and TDS are kept in `localStorage`. Marked days are not saved for guests; log in to keep them.
+*   **Separate from your account**: Logging in shows your account's workspaces. Guest data is not copied into the account.
 
 ### 🏢 Elite Workspace Management
 *   **Unlimited Organizations**: Manage concurrent jobs or clients in separate silos.
-*   **Race-Condition Free**: Switching workspaces interrupts previous sync fibers, ensuring zero state pollution.
 *   **Granular Economics**: Fine-tune hourly rates (Rs), daily hours, and TDS (%) per workspace.
 
 ### 🇳🇵 Native Calendar Precision
@@ -96,7 +95,7 @@ graph TD
 | **TypeScript** | Strict, industrial-grade type safety with `@tsconfig/strictest`. |
 | **Supabase** | Backend infrastructure (PostgreSQL & Real-time Auth). |
 | **Vanilla CSS** | Pure, hand-optimized styles for a "Glassmorphism" look. |
-| **PWA** | Offline-first functionality with specialized stress-tested resilience. |
+| **PWA** | Installable, with app files cached by a service worker. |
 
 ---
 
@@ -105,10 +104,9 @@ graph TD
 We employ a **Fail-Fast Verification Suite** to guarantee reliability:
 
 - **Forbidden Pattern Guard**: `npm run forbidden:check` fails CI on disallowed Effect anti-patterns (e.g. `Effect.runSync`, `Effect.runPromise`, `console.*`, broad `catchAll/mapError`).
-- **Effect Diagnostics**: `npm run effect:check` enforces Effect Language Service checks in CI.
-- **PWA Stress Testing**: Cross-browser **Playwright** suite that simulates extreme hardware/network conditions (Lie-Fi, storage wipe, rapid orientation change).
-- **Unit Math**: **Vitest** verified calculations for Nepali tax laws and hours.
-- **Continuous Integration**: Sequential fail-fast pipeline executing Lint → Format/Check → Forbidden Pattern Guard → Effect Diagnostics → Typecheck → Unit → Build → E2E Stress.
+- **End-to-end**: A **Playwright** run on Chromium walks the guest journey, the login dialog and the install banner, and checks the PWA manifest.
+- **Unit and app tests**: **Vitest** covers the salary math (hours × rate, with TDS as one flat percentage) and boots the whole app against a fake Supabase to test what users do.
+- **Continuous Integration**: Sequential fail-fast pipeline executing Biome (lint and format) → Forbidden Pattern Guard → Typecheck → Tests → Build → E2E.
 
 ---
 
@@ -140,10 +138,8 @@ npm run dev
 ### 4. Verification Suite
 ```bash
 # CI parity checks (recommended before pushing)
-npm run lint
-npm run check
+npx biome ci src/
 npm run forbidden:check
-npm run effect:check
 npm run typecheck
 npm test
 ```
@@ -152,7 +148,7 @@ npm test
 
 ## 📜 Repository Health
 
-- `npm run lint`: Maintain industrial-standard code quality via Biome.
+- `npm run check`: Format and lint `src/` with Biome, fixing what it can.
 - `ci.yml`: Automated verification pipeline.
 - `deploy.yml`: Automated CD pipeline for GitHub Pages.
 

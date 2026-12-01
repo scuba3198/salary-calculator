@@ -1,32 +1,36 @@
 import type { User } from "@supabase/supabase-js";
 import { Effect, Fiber, Option, pipe, Ref, SubscriptionRef } from "effect";
-import type {
-	DbOrganization,
-	MarkedDatesMap,
-	Organization,
-	OrganizationId,
-	Theme,
-	UserId,
-} from "../../types/app.types";
+import type { DbOrganization, Organization, OrganizationId, Theme } from "../../types/app.types";
 import { organizationFromDb } from "../../types/app.types";
-import type { AppState } from "../AppState";
-import type { AuthServiceApi } from "../services/AuthService";
+import { type AppState, guestOrganization } from "../AppState";
+import type { AuthService } from "../services/AuthService";
 import { LocalStorageService } from "../services/LocalStorageService";
-import type { SupabaseServiceApi } from "../services/SupabaseService";
+import { fetchMarkedDates } from "../services/OrgService";
+import type { SupabaseService } from "../services/SupabaseService";
+
+/** The account whose data is loaded or loading. A failed load clears it. */
+export type AccountLoad = {
+	readonly userId: string;
+	readonly fiber: Fiber.RuntimeFiber<void, unknown>;
+} | null;
 
 export const handleAuthChanged = (
 	user: User | null,
 	stateRef: SubscriptionRef.SubscriptionRef<AppState>,
-	syncFiberRef: Ref.Ref<Fiber.RuntimeFiber<void, unknown> | null>,
-	supabase: SupabaseServiceApi,
+	accountRef: Ref.Ref<AccountLoad>,
+	supabase: SupabaseService,
 ) =>
 	Effect.gen(function* () {
-		// 1. Interrupt any running sync fiber
-		const oldFiber = yield* Ref.get(syncFiberRef);
-		if (oldFiber) {
-			yield* Fiber.interrupt(oldFiber);
-			yield* Ref.set(syncFiberRef, null);
+		// supabase-js reports the same user again on startup, token refresh and tab focus.
+		// Reload only when that user's data is not already loaded or loading; a failed load retries.
+		const account = yield* Ref.get(accountRef);
+		if (user && account?.userId === user.id) {
+			yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, user: Option.some(user) }));
+			return;
 		}
+
+		if (account) yield* Fiber.interrupt(account.fiber);
+		yield* Ref.set(accountRef, null);
 
 		if (!user) {
 			// Guest Mode - load guest state from LocalStorageService
@@ -39,28 +43,12 @@ export const handleAuthChanged = (
 			);
 			const storedCurrentOrgId = yield* storage.loadCurrentOrgId.pipe(
 				Effect.catchTags({
-					LocalStorageDecodeError: () => Effect.succeed(Option.none<OrganizationId>()),
 					LocalStorageUnavailableError: () => Effect.succeed(Option.none<OrganizationId>()),
 				}),
 			);
 
 			yield* SubscriptionRef.update(stateRef, (s) => {
-				const organizations =
-					savedOrgs.length > 0
-						? savedOrgs
-						: [
-								{
-									id: "guest" as OrganizationId,
-									name: "Guest Workspace",
-									hourly_rate: 500,
-									daily_hours: 8,
-									tds_percentage: Option.some(10),
-									user_id: "" as UserId,
-									color: Option.none(),
-									created_at: Option.some(new Date().toISOString()),
-									updated_at: Option.none(),
-								} as Organization,
-							];
+				const organizations = savedOrgs.length > 0 ? savedOrgs : [guestOrganization];
 
 				const currentOrgId =
 					Option.isSome(storedCurrentOrgId) &&
@@ -79,16 +67,34 @@ export const handleAuthChanged = (
 			});
 		} else {
 			// Authenticated Mode
+			// Clear the guest workspaces first, so a failed load never leaves them standing in for the account's.
 			yield* SubscriptionRef.update(stateRef, (s) => ({
 				...s,
 				user: Option.some(user),
+				organizations: [],
+				currentOrgId: Option.none(),
+				markedDates: {},
 				isSyncing: true,
 				loadingAuth: true,
 			}));
 
-			// Fork a NEW sync fiber
-			const newFiber = yield* pipe(
+			const failedToLoad = (message: string) =>
+				Ref.set(accountRef, null).pipe(
+					Effect.zipRight(
+						SubscriptionRef.update(stateRef, (s) => ({
+							...s,
+							globalAlert: Option.some(`Couldn't load your workspaces: ${message}`),
+						})),
+					),
+				);
+
+			// The load fails only after a network round trip, so the ref below is set before it can clear it.
+			const fiber = yield* pipe(
 				loadUserData(user.id, stateRef, supabase),
+				Effect.catchTags({
+					SupabaseNetworkError: (e) => failedToLoad(e.message),
+					SupabaseQueryError: (e) => failedToLoad(e.message),
+				}),
 				Effect.ensuring(
 					SubscriptionRef.update(stateRef, (s) => ({
 						...s,
@@ -99,14 +105,14 @@ export const handleAuthChanged = (
 				Effect.interruptible,
 				Effect.fork,
 			);
-			yield* Ref.set(syncFiberRef, newFiber);
+			yield* Ref.set(accountRef, { userId: user.id, fiber });
 		}
 	});
 
 const loadUserData = (
 	userId: string,
 	stateRef: SubscriptionRef.SubscriptionRef<AppState>,
-	supabase: SupabaseServiceApi,
+	supabase: SupabaseService,
 ) =>
 	Effect.gen(function* () {
 		// Fetch Orgs
@@ -123,7 +129,6 @@ const loadUserData = (
 		const storage = yield* LocalStorageService;
 		const savedIdOption = yield* storage.loadLastOrgId.pipe(
 			Effect.catchTags({
-				LocalStorageDecodeError: () => Effect.succeed(Option.none<OrganizationId>()),
 				LocalStorageUnavailableError: () => Effect.succeed(Option.none<OrganizationId>()),
 			}),
 		);
@@ -153,40 +158,23 @@ const loadUserData = (
 				})
 			: Effect.succeed({ finalOrgs: orgs, finalActiveId: activeIdOption });
 
+		// Show the workspaces only together with the active one's days, so a failed load shows none.
+		const markedDates = Option.isSome(finalActiveId)
+			? yield* fetchMarkedDates(supabase, finalActiveId.value)
+			: {};
 		yield* SubscriptionRef.update(stateRef, (s) => ({
 			...s,
 			organizations: finalOrgs,
 			currentOrgId: finalActiveId,
+			markedDates,
 		}));
 
 		if (Option.isSome(finalActiveId)) {
 			yield* storage.saveLastOrgId(finalActiveId.value).pipe(
 				Effect.catchTags({
-					LocalStorageDecodeError: () => Effect.void,
 					LocalStorageUnavailableError: () => Effect.void,
 				}),
 			);
-
-			// Fetch Attendance
-			const attendance = yield* supabase.query<import("../../types/app.types").AttendancePartial[]>(
-				"fetchAttendance",
-				supabase.client
-					.from("attendance")
-					.select("date_str, daily_hours")
-					.eq("organization_id", finalActiveId.value),
-			);
-
-			const remoteDates = attendance.reduce<MarkedDatesMap>((acc, row) => {
-				if (row.date_str) {
-					acc[row.date_str] = row.daily_hours ?? 8;
-				}
-				return acc;
-			}, {});
-
-			yield* SubscriptionRef.update(stateRef, (s) => ({
-				...s,
-				markedDates: remoteDates,
-			}));
 		}
 
 		// Theme
@@ -210,12 +198,10 @@ const loadUserData = (
 		}
 	});
 
-export const handleForceLogout = (authService: AuthServiceApi) => authService.signOut();
-
 export const handleLogin = (
 	email: string,
 	password: string,
-	auth: AuthServiceApi,
+	auth: AuthService,
 	stateRef: SubscriptionRef.SubscriptionRef<AppState>,
 ) =>
 	Effect.gen(function* () {
@@ -235,12 +221,22 @@ export const handleSignUp = (
 	email: string,
 	password: string,
 	fullName: string,
-	auth: AuthServiceApi,
+	auth: AuthService,
 	stateRef: SubscriptionRef.SubscriptionRef<AppState>,
 ) =>
 	Effect.gen(function* () {
 		yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, loadingAuth: true }));
 		yield* auth.signUp(email, password, fullName).pipe(
+			// Without a session no auth event follows, so nothing else would end the loading state.
+			Effect.flatMap(({ signedIn }) =>
+				signedIn
+					? Effect.void
+					: SubscriptionRef.update(stateRef, (s) => ({
+							...s,
+							globalAlert: Option.some("Check your email to confirm your account, then log in."),
+							loadingAuth: false,
+						})),
+			),
 			Effect.catchTag("AuthSignUpError", (err) =>
 				SubscriptionRef.update(stateRef, (s) => ({
 					...s,

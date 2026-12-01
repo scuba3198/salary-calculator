@@ -1,44 +1,64 @@
 import { describe, expect, it } from "vitest";
 import { calculateMonthlyStats } from "./calculations";
 
+// Baisakh 2081 is viewMonth 0; date keys are "YYYY-M-D" with a 1-indexed month.
+const stats = (dates: Record<string, number>, rate: number, tds: number) =>
+	calculateMonthlyStats(dates, 2081, 0, rate, tds);
+
 describe("calculateMonthlyStats", () => {
-	it("should return zero for empty markedDates", () => {
-		const stats = calculateMonthlyStats({}, 2081, 1, 100, 1);
-		expect(stats.daysWorked).toBe(0);
-		expect(stats.totalHours).toBe(0);
-		expect(stats.grossSalary).toBe(0);
-		expect(stats.tdsAmount).toBe(0);
-		expect(stats.netSalary).toBe(0);
+	it("returns zero for no marked days", () => {
+		expect(stats({}, 500, 10)).toEqual({
+			daysWorked: 0,
+			totalHours: 0,
+			grossSalary: 0,
+			tdsAmount: 0,
+			netSalary: 0,
+		});
 	});
 
-	it("should only count dates that match the specific viewYear and viewMonth", () => {
-		const markedDates = {
-			"2081-02-01": 8, // viewMonth is 1
-			"2081-02-02": 8,
-			"2081-03-01": 8, // Wrong month
-			"2080-02-01": 8, // Wrong year
-		};
-		// viewMonth is 0-indexed, so 1 means the 2nd month (e.g. Jestha) => split gets "02"
-		const stats = calculateMonthlyStats(markedDates, 2081, 1, 100, 10);
-
-		expect(stats.daysWorked).toBe(2);
-		expect(stats.totalHours).toBe(16);
-		// 16 hours * 100 rate = 1600 gross
-		expect(stats.grossSalary).toBe(1600);
-		// 10% TDS of 1600 = 160
-		expect(stats.tdsAmount).toBe(160);
-		// Net = 1600 - 160 = 1440
-		expect(stats.netSalary).toBe(1440);
+	it("computes the guest default: 20 days of 8h at Rs 500 with 10% TDS", () => {
+		const dates = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`2081-1-${i + 1}`, 8]));
+		expect(stats(dates, 500, 10)).toEqual({
+			daysWorked: 20,
+			totalHours: 160,
+			grossSalary: 80000,
+			tdsAmount: 8000,
+			netSalary: 72000,
+		});
 	});
 
-	it("should handle mixed numeric and string hour values safely", () => {
-		const markedDates = {
-			"2081-02-01": "8",
-			"2081-02-02": 4,
-		};
-		const stats = calculateMonthlyStats(markedDates, 2081, 1, 200, 0);
-		expect(stats.daysWorked).toBe(2);
-		expect(stats.totalHours).toBe(12);
-		expect(stats.grossSalary).toBe(2400);
+	it("applies TDS as one flat percentage of gross, with no slabs", () => {
+		const dates = { "2081-1-1": 8 };
+		expect(stats(dates, 1000, 0).netSalary).toBe(8000);
+		expect(stats(dates, 1000, 1).tdsAmount).toBe(80);
+		expect(stats(dates, 1000, 15).tdsAmount).toBe(1200);
+		expect(stats(dates, 1000, 100).netSalary).toBe(0);
+		expect(stats({ "2081-1-1": 1000 }, 1000, 25).tdsAmount).toBe(250000);
+	});
+
+	it("only counts days in the viewed year and month", () => {
+		const dates = { "2081-1-1": 8, "2081-1-2": 8, "2081-2-1": 8, "2080-1-1": 8, "2081-11-1": 8 };
+		expect(stats(dates, 100, 0)).toMatchObject({ daysWorked: 2, totalHours: 16 });
+	});
+
+	it("keeps fractional hours and money unrounded", () => {
+		const result = stats({ "2081-1-1": 7.5, "2081-1-2": 0.5 }, 333.33, 1.5);
+		expect(result.totalHours).toBe(8);
+		expect(result.grossSalary).toBeCloseTo(2666.64, 10);
+		expect(result.tdsAmount).toBeCloseTo(39.9996, 10);
+		expect(result.netSalary).toBeCloseTo(2626.6404, 10);
+	});
+
+	it("passes negative inputs straight through (the UI boundary rejects them)", () => {
+		expect(stats({ "2081-1-1": 8 }, -100, 10)).toMatchObject({
+			grossSalary: -800,
+			tdsAmount: -80,
+			netSalary: -720,
+		});
+		expect(stats({ "2081-1-1": -8 }, 100, 0)).toMatchObject({ daysWorked: 1, totalHours: -8 });
+	});
+
+	it("ignores malformed date keys", () => {
+		expect(stats({ garbage: 8, "": 8, "2081-x-1": 8 }, 100, 0).daysWorked).toBe(0);
 	});
 });

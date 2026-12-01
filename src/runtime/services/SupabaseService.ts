@@ -1,63 +1,45 @@
 import { createClient } from "@supabase/supabase-js";
-import { type Effect, Effect as EffectMod } from "effect";
+import { Config, ConfigProvider, Effect } from "effect";
 import { SupabaseNetworkError, SupabaseQueryError } from "../../errors";
 import type { Database } from "../../types/database.types";
-import { AppConfigService } from "./AppConfigService";
 
-export interface SupabaseServiceApi {
-	readonly query: <T>(
-		operation: string,
-		q: PromiseLike<{
-			data: T | null;
-			error: { message: string; code?: string; details?: string; hint?: string } | null;
-		}>,
-	) => Effect.Effect<T, SupabaseNetworkError | SupabaseQueryError>;
-	readonly client: ReturnType<typeof createClient<Database>>;
-}
+type QueryResult<T> = PromiseLike<{
+	data: T | null;
+	error: { message: string; code?: string } | null;
+}>;
 
-export class SupabaseService extends EffectMod.Service<SupabaseService>()("SupabaseService", {
-	dependencies: [AppConfigService.Default],
-	effect: EffectMod.gen(function* () {
-		const config = yield* AppConfigService;
+export class SupabaseService extends Effect.Service<SupabaseService>()("SupabaseService", {
+	effect: Effect.gen(function* () {
+		const { url, anonKey } = yield* Config.all({
+			url: Config.nonEmptyString("VITE_SUPABASE_URL"),
+			anonKey: Config.nonEmptyString("VITE_SUPABASE_ANON_KEY"),
+		}).pipe(Effect.withConfigProvider(ConfigProvider.fromJson(import.meta.env)));
 
-		const client = createClient<Database>(config.supabaseUrl, config.supabaseAnonKey, {
-			auth: {
-				persistSession: true,
-				autoRefreshToken: true,
-			},
+		const client = createClient<Database>(url, anonKey, {
+			auth: { persistSession: true, autoRefreshToken: true },
 		});
 
-		const query = EffectMod.fn("SupabaseService.query")(
-			<T>(
-				operation: string,
-				q: PromiseLike<{
-					data: T | null;
-					error: { message: string; code?: string; details?: string; hint?: string } | null;
-				}>,
-			): Effect.Effect<T, SupabaseNetworkError | SupabaseQueryError> =>
-				EffectMod.tryPromise({
-					try: () =>
-						q as Promise<{ data: T | null; error: { message: string; code?: string } | null }>,
-					catch: (e) =>
-						new SupabaseNetworkError({
-							operation,
-							message: e instanceof Error ? e.message : "Network error or unexpected failure",
-						}),
-				}).pipe(
-					EffectMod.flatMap(({ data, error }) => {
-						if (error) {
-							return EffectMod.fail(
+		const query = <T>(operation: string, q: QueryResult<T>) =>
+			Effect.tryPromise({
+				try: () => Promise.resolve(q),
+				catch: (e) =>
+					new SupabaseNetworkError({
+						operation,
+						message: e instanceof Error ? e.message : "Network error or unexpected failure",
+					}),
+			}).pipe(
+				Effect.flatMap(({ data, error }) =>
+					error
+						? Effect.fail(
 								new SupabaseQueryError({
 									operation,
 									message: error.message || "Unknown error",
 									code: error.code || "UNKNOWN",
 								}),
-							);
-						}
-						return EffectMod.succeed(data as T);
-					}),
+							)
+						: Effect.succeed(data as T),
 				),
-		);
+			);
 
 		return { client, query };
 	}),

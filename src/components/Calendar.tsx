@@ -1,33 +1,31 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
 import { dispatch, useAppState } from "../hooks/useAppRuntime";
-import { getMonthDays, getNepaliMonthName } from "../utils/nepali-calendar";
+import { getCurrentDate, getMonthDays, getNepaliMonthName } from "../utils/nepali-calendar";
 
 const Calendar = () => {
 	const state = useAppState();
-	const { viewYear, viewMonth, markedDates, currentDate, isSyncing } = state;
+	const { viewYear, viewMonth, markedDates, isSyncing } = state;
+	// "Today" depends on the clock, so re-read it each minute while the calendar is on screen.
+	const [currentDate, setCurrentDate] = useState(getCurrentDate);
+	useEffect(() => {
+		const timer = setInterval(() => setCurrentDate(getCurrentDate()), 60_000);
+		return () => clearInterval(timer);
+	}, []);
 
 	const { startWeekday, daysInMonth } = getMonthDays(viewYear, viewMonth);
 	const monthName = getNepaliMonthName(viewMonth);
 
-	const isMarked = (y: number, m: number, d: number) => !!markedDates[`${y}-${m + 1}-${d}`];
+	const isMarked = (y: number, m: number, d: number) =>
+		Object.hasOwn(markedDates, `${y}-${m + 1}-${d}`);
 
-	const handlePrev = () => {
-		if (viewMonth === 0) {
-			dispatch({ _tag: "SetViewMonth", month: 11 });
-			dispatch({ _tag: "SetViewYear", year: viewYear - 1 });
-		} else {
-			dispatch({ _tag: "SetViewMonth", month: viewMonth - 1 });
-		}
+	// Year and month change in one intent, so no render shows one without the other.
+	const moveMonth = (by: -1 | 1) => {
+		const index = viewYear * 12 + viewMonth + by;
+		dispatch({ _tag: "SetView", year: Math.floor(index / 12), month: index % 12 });
 	};
-
-	const handleNext = () => {
-		if (viewMonth === 11) {
-			dispatch({ _tag: "SetViewMonth", month: 0 });
-			dispatch({ _tag: "SetViewYear", year: viewYear + 1 });
-		} else {
-			dispatch({ _tag: "SetViewMonth", month: viewMonth + 1 });
-		}
-	};
+	const handlePrev = () => moveMonth(-1);
+	const handleNext = () => moveMonth(1);
 
 	const onToggle = (day: number) => {
 		dispatch({ _tag: "ToggleDate", year: viewYear, month: viewMonth, day });

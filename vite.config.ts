@@ -24,9 +24,6 @@ export default defineConfig({
 					},
 				],
 			},
-			devOptions: {
-				enabled: true,
-			},
 		}),
 	],
 	base: "/salary-calculator/",
@@ -41,7 +38,6 @@ export default defineConfig({
 	test: {
 		globals: true,
 		environment: "jsdom",
-		setupFiles: "./src/setupTests.ts",
 		exclude: ["**/e2e/**", "**/node_modules/**", "**/dist/**"],
 		env: {
 			VITE_SUPABASE_URL: "https://dummy.supabase.co",

@@ -3,22 +3,7 @@ import { Chunk, Effect, Stream } from "effect";
 import { AuthSignInError, AuthSignOutError, AuthSignUpError } from "../../errors";
 import { SupabaseService } from "./SupabaseService";
 
-export interface AuthServiceApi {
-	readonly authChanges: Stream.Stream<{ event: string; user: User | null }, never, never>;
-	readonly signIn: (
-		email: string,
-		password: string,
-	) => Effect.Effect<undefined, AuthSignInError, never>;
-	readonly signUp: (
-		email: string,
-		password: string,
-		fullName: string,
-	) => Effect.Effect<undefined, AuthSignUpError, never>;
-	readonly signOut: () => Effect.Effect<undefined, AuthSignOutError, never>;
-}
-
 export class AuthService extends Effect.Service<AuthService>()("AuthService", {
-	accessors: true,
 	dependencies: [SupabaseService.Default],
 	effect: Effect.gen(function* () {
 		const { client } = yield* SupabaseService;
@@ -28,18 +13,6 @@ export class AuthService extends Effect.Service<AuthService>()("AuthService", {
 				data: { subscription },
 			} = client.auth.onAuthStateChange((event, session) => {
 				emit(Effect.succeed(Chunk.make({ event, user: session?.user ?? null })));
-			});
-
-			// Emit initial session immediately
-			client.auth.getSession().then(({ data: { session } }) => {
-				emit(
-					Effect.succeed(
-						Chunk.make({
-							event: "INITIAL_SESSION",
-							user: session?.user ?? null,
-						}),
-					),
-				);
 			});
 
 			return Effect.sync(() => subscription.unsubscribe());
@@ -62,7 +35,7 @@ export class AuthService extends Effect.Service<AuthService>()("AuthService", {
 			password: string,
 			fullName: string,
 		) {
-			const { error } = yield* Effect.tryPromise({
+			const { data, error } = yield* Effect.tryPromise({
 				try: () =>
 					client.auth.signUp({
 						email,
@@ -76,6 +49,7 @@ export class AuthService extends Effect.Service<AuthService>()("AuthService", {
 					}),
 			});
 			if (error) return yield* new AuthSignUpError({ message: error.message });
+			return { signedIn: data.session !== null };
 		});
 
 		const signOut = Effect.fn("AuthService.signOut")(function* () {

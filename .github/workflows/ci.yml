@@ -1,7 +1,7 @@
 on:
   push:
     branches:
-      - main
+      - master
   pull_request:
     types: [opened, synchronize, reopened]
   workflow_dispatch: # Allows manual trigger
@@ -19,10 +19,8 @@ jobs:
       - run: npm ci
       - name: Rapid Checks
         run: |
-          npm run lint && \
-          npm run check && \
+          npx biome ci src/ && \
           npm run forbidden:check && \
-          npm run effect:check && \
           npm run typecheck && \
           npm run test
       - name: Build Check
@@ -31,9 +29,8 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
 
-  stress_testing:
-    name: PWA Stress Testing (Playwright)
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+  e2e:
+    name: End-to-end (Playwright)
     needs: rapid_verification
     # Playwright 1.58 does not support Ubuntu 26.
     runs-on: ubuntu-24.04
@@ -44,18 +41,15 @@ jobs:
           node-version: '20'
           cache: 'npm'
       - run: npm ci
-      - name: Build for PWA tests
+      - name: Build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
-      - name: Run E2E Stress Tests
-        env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-        run: npx playwright test e2e/pwa-stress.spec.ts
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run E2E tests
+        run: npx playwright test
       - name: Upload Playwright Report
         if: always()
         uses: actions/upload-artifact@v4

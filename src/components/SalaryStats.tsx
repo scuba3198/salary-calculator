@@ -1,22 +1,69 @@
 import { Option, Schema } from "effect";
+import type { InputHTMLAttributes } from "react";
 import { dispatch, useAppState } from "../hooks/useAppRuntime";
+import { DailyHours, HourlyRate, type Organization, TdsPercentage } from "../types/app.types";
 import { calculateMonthlyStats } from "../utils/calculations";
 
-const DailyHoursSchema = Schema.Number.pipe(Schema.between(0, 24));
-const HourlyRateSchema = Schema.Number.pipe(Schema.greaterThanOrEqualTo(0));
-const TdsSchema = Schema.Number.pipe(Schema.between(0, 100));
+const rupees = (amount: number) =>
+	`Rs. ${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+
+const NumberField = ({
+	id,
+	label,
+	value,
+	schema,
+	onValue,
+	...attrs
+}: {
+	readonly id: string;
+	readonly label: string;
+	readonly value: number | "";
+	readonly schema: Schema.Schema<number>;
+	readonly onValue: (value: number | "") => void;
+} & Pick<InputHTMLAttributes<HTMLInputElement>, "disabled" | "placeholder" | "step" | "max">) => (
+	<div className="input-group">
+		<label htmlFor={id}>{label}</label>
+		<input
+			{...attrs}
+			id={id}
+			type="number"
+			min="0"
+			value={value}
+			onChange={(e) => {
+				if (e.target.value === "") {
+					onValue("");
+					return;
+				}
+				const decoded = Schema.decodeUnknownOption(schema)(Number(e.target.value));
+				if (Option.isSome(decoded)) {
+					onValue(decoded.value);
+				} else {
+					e.target.value = String(value);
+				}
+			}}
+			onKeyDown={(e) => {
+				if (["-", "e", "E", "+"].includes(e.key)) {
+					e.preventDefault();
+				}
+			}}
+		/>
+	</div>
+);
 
 const SalaryStats = () => {
-	const state = useAppState();
-	const { markedDates, viewYear, viewMonth, organizations, currentOrgId, isSyncing } = state;
+	const { markedDates, viewYear, viewMonth, organizations, currentOrgId, isSyncing } =
+		useAppState();
 
-	const currentOrgIdValue = Option.getOrUndefined(currentOrgId);
-	const currentOrg = currentOrgIdValue
-		? (organizations.find((o) => o.id === currentOrgIdValue) ?? null)
-		: null;
+	const currentOrg = Option.flatMap(currentOrgId, (id) =>
+		Option.fromNullable(organizations.find((o) => o.id === id)),
+	).pipe(Option.getOrUndefined);
 	const hourlyRate = currentOrg?.hourly_rate ?? 0;
 	const dailyHours = currentOrg?.daily_hours ?? 8;
 	const tdsPercentage = currentOrg?.tds_percentage ?? Option.none<number>();
+
+	const update = (updates: Partial<Organization>) => {
+		if (currentOrg) dispatch({ _tag: "UpdateOrganization", id: currentOrg.id, updates });
+	};
 
 	const stats = calculateMonthlyStats(
 		markedDates,
@@ -31,7 +78,7 @@ const SalaryStats = () => {
 			<div className="card-header">
 				<div className="main-stat">
 					<span className="label">Monthly Net Salary</span>
-					<div className="value">Rs. {Math.round(stats.netSalary).toLocaleString()}</div>
+					<div className="value">{rupees(stats.netSalary)}</div>
 				</div>
 				<div className="stats-meta">
 					<div className="meta-item">
@@ -46,110 +93,47 @@ const SalaryStats = () => {
 			</div>
 
 			<div className="stats-grid">
-				<div className="input-group">
-					<label htmlFor="hourlyRate">Hourly Rate (Rs)</label>
-					<input
-						id="hourlyRate"
-						type="number"
-						value={hourlyRate || ""}
-						onChange={(e) => {
-							if (e.target.value === "") {
-								dispatch({ _tag: "SetHourlyRate", value: "" });
-							} else {
-								const decoded = Schema.decodeUnknownOption(HourlyRateSchema)(
-									Number(e.target.value),
-								);
-								if (decoded._tag === "Some") {
-									dispatch({ _tag: "SetHourlyRate", value: decoded.value });
-								} else {
-									e.target.value = hourlyRate ? hourlyRate.toString() : "";
-								}
-							}
-						}}
-						disabled={isSyncing}
-						placeholder="0"
-						min="0"
-						onKeyDown={(e) => {
-							if (["-", "e", "E", "+"].includes(e.key)) {
-								e.preventDefault();
-							}
-						}}
-					/>
-				</div>
-
-				<div className="input-group">
-					<label htmlFor="dailyHours">Daily Hours</label>
-					<input
-						id="dailyHours"
-						type="number"
-						value={dailyHours || ""}
-						onChange={(e) => {
-							if (e.target.value === "") {
-								dispatch({ _tag: "SetDailyHours", value: "" });
-							} else {
-								const decoded = Schema.decodeUnknownOption(DailyHoursSchema)(
-									Number(e.target.value),
-								);
-								if (decoded._tag === "Some") {
-									dispatch({ _tag: "SetDailyHours", value: decoded.value });
-								} else {
-									e.target.value = dailyHours ? dailyHours.toString() : "";
-								}
-							}
-						}}
-						disabled={isSyncing}
-						placeholder=""
-						step="0.5"
-						min="0"
-						max="24"
-						onKeyDown={(e) => {
-							if (["-", "e", "E", "+"].includes(e.key)) {
-								e.preventDefault();
-							}
-						}}
-					/>
-				</div>
-
-				<div className="input-group">
-					<label htmlFor="tdsPercentage">TDS (%)</label>
-					<input
-						id="tdsPercentage"
-						type="number"
-						step="0.1"
-						value={Option.getOrElse(tdsPercentage, () => "")}
-						onChange={(e) => {
-							if (e.target.value === "") {
-								dispatch({ _tag: "SetTdsPercentage", value: "" });
-							} else {
-								const decoded = Schema.decodeUnknownOption(TdsSchema)(Number(e.target.value));
-								if (decoded._tag === "Some") {
-									dispatch({ _tag: "SetTdsPercentage", value: decoded.value });
-								} else {
-									e.target.value = Option.getOrElse(tdsPercentage, () => "").toString();
-								}
-							}
-						}}
-						disabled={isSyncing}
-						placeholder="None"
-						min="0"
-						max="100"
-						onKeyDown={(e) => {
-							if (["-", "e", "E", "+"].includes(e.key)) {
-								e.preventDefault();
-							}
-						}}
-					/>
-				</div>
+				<NumberField
+					id="hourlyRate"
+					label="Hourly Rate (Rs)"
+					value={hourlyRate || ""}
+					schema={HourlyRate}
+					onValue={(v) => update({ hourly_rate: v === "" ? 0 : v })}
+					disabled={isSyncing}
+					placeholder="0"
+				/>
+				<NumberField
+					id="dailyHours"
+					label="Daily Hours"
+					value={dailyHours || ""}
+					schema={DailyHours}
+					onValue={(v) => update({ daily_hours: v === "" ? 0 : v })}
+					disabled={isSyncing}
+					placeholder=""
+					step="0.5"
+					max="24"
+				/>
+				<NumberField
+					id="tdsPercentage"
+					label="TDS (%)"
+					value={Option.getOrElse(tdsPercentage, () => "" as const)}
+					schema={TdsPercentage}
+					onValue={(v) => update({ tds_percentage: v === "" ? Option.none() : Option.some(v) })}
+					disabled={isSyncing}
+					placeholder="None"
+					step="0.1"
+					max="100"
+				/>
 			</div>
 
 			<div className="stats-footer">
 				<div className="footer-item">
 					<span className="label">Gross Salary</span>
-					<span className="value">Rs. {stats.grossSalary.toLocaleString()}</span>
+					<span className="value">{rupees(stats.grossSalary)}</span>
 				</div>
 				<div className="footer-item">
 					<span className="label">TDS Amount</span>
-					<span className="value">Rs. {stats.tdsAmount.toLocaleString()}</span>
+					<span className="value">{rupees(stats.tdsAmount)}</span>
 				</div>
 				<button
 					type="button"
