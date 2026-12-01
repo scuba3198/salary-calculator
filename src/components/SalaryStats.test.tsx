@@ -62,6 +62,14 @@ describe("displayed totals", () => {
 		expect(money("Total Hours")).toBe("16");
 	});
 
+	test("rounds every amount to paisa so gross minus TDS equals net", () => {
+		setState({ hourly_rate: 333.33, daily_hours: 8, tds: 10 }, { "2082-1-1": 8 });
+		render(<SalaryStats />);
+		expect(money("Gross Salary")).toBe("Rs. 2,666.64");
+		expect(money("TDS Amount")).toBe("Rs. 266.66");
+		expect(money("Monthly Net Salary")).toBe("Rs. 2,399.98");
+	});
+
 	test("shows zeros when nothing is marked", () => {
 		render(<SalaryStats />);
 		expect(money("Monthly Net Salary")).toBe("Rs. 0");

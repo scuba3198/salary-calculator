@@ -6,6 +6,9 @@ const DailyHoursSchema = Schema.Number.pipe(Schema.between(0, 24));
 const HourlyRateSchema = Schema.Number.pipe(Schema.greaterThanOrEqualTo(0));
 const TdsSchema = Schema.Number.pipe(Schema.between(0, 100));
 
+const rupees = (amount: number) =>
+	`Rs. ${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+
 const SalaryStats = () => {
 	const state = useAppState();
 	const { markedDates, viewYear, viewMonth, organizations, currentOrgId, isSyncing } = state;
@@ -31,7 +34,7 @@ const SalaryStats = () => {
 			<div className="card-header">
 				<div className="main-stat">
 					<span className="label">Monthly Net Salary</span>
-					<div className="value">Rs. {Math.round(stats.netSalary).toLocaleString()}</div>
+					<div className="value">{rupees(stats.netSalary)}</div>
 				</div>
 				<div className="stats-meta">
 					<div className="meta-item">
@@ -145,11 +148,11 @@ const SalaryStats = () => {
 			<div className="stats-footer">
 				<div className="footer-item">
 					<span className="label">Gross Salary</span>
-					<span className="value">Rs. {stats.grossSalary.toLocaleString()}</span>
+					<span className="value">{rupees(stats.grossSalary)}</span>
 				</div>
 				<div className="footer-item">
 					<span className="label">TDS Amount</span>
-					<span className="value">Rs. {stats.tdsAmount.toLocaleString()}</span>
+					<span className="value">{rupees(stats.tdsAmount)}</span>
 				</div>
 				<button
 					type="button"
