@@ -37,12 +37,15 @@ export const appProgram = Effect.gen(function* () {
 	yield* stateRef.changes.pipe(
 		Stream.tap((state) =>
 			Effect.gen(function* () {
-				yield* localStorageService.persistFromState(state).pipe(
-					Effect.catchTags({
-						LocalStorageDecodeError: () => Effect.void,
-						LocalStorageUnavailableError: () => Effect.void,
-					}),
-				);
+				// Until auth settles, state holds defaults, not what is saved; writing them would erase it.
+				if (!state.loadingAuth) {
+					yield* localStorageService.persistFromState(state).pipe(
+						Effect.catchTags({
+							LocalStorageDecodeError: () => Effect.void,
+							LocalStorageUnavailableError: () => Effect.void,
+						}),
+					);
+				}
 				yield* Effect.sync(() => {
 					document.documentElement.setAttribute("data-theme", state.theme);
 				});
