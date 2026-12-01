@@ -62,16 +62,30 @@ export const handleAuthChanged = (
 			});
 		} else {
 			// Authenticated Mode
+			// Clear the guest workspaces first, so a failed load never leaves them standing in for the account's.
 			yield* SubscriptionRef.update(stateRef, (s) => ({
 				...s,
 				user: Option.some(user),
+				organizations: [],
+				currentOrgId: Option.none(),
+				markedDates: {},
 				isSyncing: true,
 				loadingAuth: true,
 			}));
 
+			const failedToLoad = (message: string) =>
+				SubscriptionRef.update(stateRef, (s) => ({
+					...s,
+					globalAlert: Option.some(`Couldn't load your workspaces: ${message}`),
+				}));
+
 			// Fork a NEW sync fiber
 			const newFiber = yield* pipe(
 				loadUserData(user.id, stateRef, supabase),
+				Effect.catchTags({
+					SupabaseNetworkError: (e) => failedToLoad(e.message),
+					SupabaseQueryError: (e) => failedToLoad(e.message),
+				}),
 				Effect.ensuring(
 					SubscriptionRef.update(stateRef, (s) => ({
 						...s,
