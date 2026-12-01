@@ -42,18 +42,18 @@ export interface AppState {
 	readonly isInstallPromptVisible: boolean;
 }
 
+export const guestOrganization: Organization = {
+	id: "guest" as OrganizationId,
+	name: "Guest Workspace",
+	hourly_rate: 500,
+	daily_hours: 8,
+	tds_percentage: Option.some(10),
+};
+
 export const initialAppState: AppState = {
 	user: Option.none(),
 	loadingAuth: true,
-	organizations: [
-		{
-			id: "guest" as OrganizationId,
-			name: "Guest Workspace",
-			hourly_rate: 500,
-			daily_hours: 8,
-			tds_percentage: Option.some(10),
-		},
-	],
+	organizations: [guestOrganization],
 	currentOrgId: Option.some("guest" as OrganizationId),
 	markedDates: {},
 	isSyncing: false,

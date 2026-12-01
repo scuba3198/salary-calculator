@@ -3,12 +3,7 @@ import type { Theme } from "../types/app.types";
 import { getCurrentDate } from "../utils/nepali-calendar";
 import type { AppIntent } from "./AppIntent";
 import { type AppState, initialAppState } from "./AppState";
-import {
-	handleAuthChanged,
-	handleForceLogout,
-	handleLogin,
-	handleSignUp,
-} from "./handlers/authHandlers";
+import { handleAuthChanged, handleLogin, handleSignUp } from "./handlers/authHandlers";
 import { AttendanceService } from "./services/AttendanceService";
 import { AuthService } from "./services/AuthService";
 import { type BeforeInstallPromptEvent, InstallService } from "./services/InstallService";
@@ -106,7 +101,7 @@ export const appProgram = Effect.gen(function* () {
 					yield* handleAuthChanged(intent.user, stateRef, syncFiberRef, supabase);
 					break;
 				case "ForceLogout":
-					yield* handleForceLogout(auth);
+					yield* auth.signOut();
 					break;
 				case "SubmitLogin":
 					yield* handleLogin(intent.email, intent.password, auth, stateRef);

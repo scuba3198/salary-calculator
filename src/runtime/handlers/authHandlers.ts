@@ -8,7 +8,7 @@ import type {
 	Theme,
 } from "../../types/app.types";
 import { organizationFromDb } from "../../types/app.types";
-import type { AppState } from "../AppState";
+import { type AppState, guestOrganization } from "../AppState";
 import type { AuthService } from "../services/AuthService";
 import { LocalStorageService } from "../services/LocalStorageService";
 import type { SupabaseService } from "../services/SupabaseService";
@@ -43,18 +43,7 @@ export const handleAuthChanged = (
 			);
 
 			yield* SubscriptionRef.update(stateRef, (s) => {
-				const organizations =
-					savedOrgs.length > 0
-						? savedOrgs
-						: [
-								{
-									id: "guest" as OrganizationId,
-									name: "Guest Workspace",
-									hourly_rate: 500,
-									daily_hours: 8,
-									tds_percentage: Option.some(10),
-								} as Organization,
-							];
+				const organizations = savedOrgs.length > 0 ? savedOrgs : [guestOrganization];
 
 				const currentOrgId =
 					Option.isSome(storedCurrentOrgId) &&
@@ -201,8 +190,6 @@ const loadUserData = (
 			}));
 		}
 	});
-
-export const handleForceLogout = (authService: AuthService) => authService.signOut();
 
 export const handleLogin = (
 	email: string,
