@@ -9,7 +9,7 @@ export interface FakeRequest {
 }
 
 export type FakeResponse = { readonly status: number; readonly body?: unknown };
-export type Route = (req: FakeRequest) => FakeResponse | undefined;
+export type Route = (req: FakeRequest) => FakeResponse | Promise<FakeResponse> | undefined;
 
 export const USER = {
 	id: "00000000-0000-0000-0000-000000000001",
@@ -61,10 +61,10 @@ export const fakeSupabase = (...routes: Route[]) => {
 			body: typeof rawBody === "string" && rawBody.length > 0 ? JSON.parse(rawBody) : undefined,
 		};
 		calls.push(req);
-		const res = routes.reduce<FakeResponse | undefined>(
+		const res = (await routes.reduce<FakeResponse | Promise<FakeResponse> | undefined>(
 			(found, r) => found ?? r(req),
 			undefined,
-		) ?? {
+		)) ?? {
 			status: 404,
 			body: { message: `no fake route for ${req.method} ${req.table}`, code: "404" },
 		};
@@ -84,7 +84,11 @@ export const fakeSupabase = (...routes: Route[]) => {
 };
 
 export const route =
-	(method: string, table: string, respond: (req: FakeRequest) => FakeResponse): Route =>
+	(
+		method: string,
+		table: string,
+		respond: (req: FakeRequest) => FakeResponse | Promise<FakeResponse>,
+	): Route =>
 	(req) =>
 		req.method === method && req.table === table ? respond(req) : undefined;
 

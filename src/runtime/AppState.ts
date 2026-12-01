@@ -1,11 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { Option } from "effect";
-import type {
-	MarkedDatesMap,
-	Organization,
-	OrganizationId,
-	Theme,
-} from "../types/app.types";
+import type { MarkedDatesMap, Organization, OrganizationId, Theme } from "../types/app.types";
 import { getCurrentDate } from "../utils/nepali-calendar";
 import type { AppIntent } from "./AppIntent";
 
@@ -37,7 +32,6 @@ export interface AppState {
 		readonly message: string;
 		readonly intentOnConfirm: AppIntent;
 	}>;
-	readonly isInstallPromptVisible: boolean;
 }
 
 export const guestOrganization: Organization = {
@@ -60,5 +54,4 @@ export const initialAppState: AppState = {
 	theme: "dark",
 	globalAlert: Option.none(),
 	globalConfirm: Option.none(),
-	isInstallPromptVisible: false,
 };

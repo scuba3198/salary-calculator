@@ -1,10 +1,36 @@
 import { Smartphone, X } from "lucide-react";
-import { dispatch, useAppState } from "../hooks/useAppRuntime";
+import { useEffect, useState } from "react";
+
+interface BeforeInstallPromptEvent extends Event {
+	prompt(): Promise<void>;
+}
+
+const isMobileBrowser = () => {
+	const nav = navigator as Navigator & { readonly standalone?: boolean };
+	const isStandalone =
+		window.matchMedia("(display-mode: standalone)").matches || nav.standalone === true;
+	return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && !isStandalone;
+};
 
 export default function InstallReminder() {
-	const { isInstallPromptVisible } = useAppState();
+	const [installEvent, setInstallEvent] = useState<BeforeInstallPromptEvent | null>(null);
 
-	if (!isInstallPromptVisible) return null;
+	useEffect(() => {
+		const onInstallable = (e: Event) => {
+			e.preventDefault();
+			if (isMobileBrowser()) setInstallEvent(e as BeforeInstallPromptEvent);
+		};
+		window.addEventListener("beforeinstallprompt", onInstallable);
+		return () => window.removeEventListener("beforeinstallprompt", onInstallable);
+	}, []);
+
+	if (!installEvent) return null;
+
+	const install = () => {
+		setInstallEvent(null);
+		// The browser may refuse to show its prompt; there is nothing to recover.
+		installEvent.prompt().catch(() => {});
+	};
 
 	return (
 		<div
@@ -31,7 +57,7 @@ export default function InstallReminder() {
 			<div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
 				<button
 					type="button"
-					onClick={() => dispatch({ _tag: "PromptInstall" })}
+					onClick={install}
 					style={{
 						background: "var(--accent)",
 						border: "none",
@@ -47,7 +73,7 @@ export default function InstallReminder() {
 				</button>
 				<button
 					type="button"
-					onClick={() => dispatch({ _tag: "DismissInstallPrompt" })}
+					onClick={() => setInstallEvent(null)}
 					style={{
 						background: "none",
 						border: "none",

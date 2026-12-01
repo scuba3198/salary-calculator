@@ -4,7 +4,6 @@ import { SupabaseQueryError } from "../errors";
 import { appProgram } from "./AppRuntime";
 import { AttendanceService } from "./services/AttendanceService";
 import { AuthService } from "./services/AuthService";
-import { InstallService } from "./services/InstallService";
 import { LocalStorageService } from "./services/LocalStorageService";
 import { OrgService } from "./services/OrgService";
 import { SettingsService } from "./services/SettingsService";
@@ -21,7 +20,6 @@ const bootTheme = () =>
 			Layer.mergeAll(
 				LocalStorageService.Default,
 				Layer.succeed(AuthService, { authChanges: Stream.never } as unknown as AuthService),
-				Layer.succeed(InstallService, { installEvents: Stream.never } as unknown as InstallService),
 				Layer.succeed(SupabaseService, {} as SupabaseService),
 				Layer.succeed(OrgService, {} as OrgService),
 				Layer.succeed(AttendanceService, {} as AttendanceService),
@@ -47,7 +45,6 @@ const afterFailedSave = (failure: Effect.Effect<void, SupabaseQueryError>) =>
 			Layer.mergeAll(
 				LocalStorageService.Default,
 				Layer.succeed(AuthService, { authChanges: Stream.never } as unknown as AuthService),
-				Layer.succeed(InstallService, { installEvents: Stream.never } as unknown as InstallService),
 				Layer.succeed(SupabaseService, {} as SupabaseService),
 				Layer.succeed(OrgService, {} as OrgService),
 				Layer.succeed(AttendanceService, {} as AttendanceService),

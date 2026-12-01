@@ -28,6 +28,7 @@ function App() {
 
 	return (
 		<>
+			<InstallReminder />
 			{loadingAuth ? (
 				<div
 					className="loading-screen"
@@ -63,7 +64,6 @@ function App() {
 					)}
 					<div className="minimal-container" style={{ position: "relative" }}>
 						<div className="grain-overlay" />
-						<InstallReminder />
 						<header className="app-header">
 							<div className="app-title-area">
 								<h1>

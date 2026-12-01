@@ -214,3 +214,31 @@ test("the install banner stays hidden on desktop", async () => {
 	});
 	expect(screen.queryByText("Install App")).toBeNull();
 });
+
+test("the install banner still shows when the browser offers install while the app is loading", async () => {
+	seedSession();
+	let release = () => {};
+	const orgsLoaded = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	fakeSupabase(
+		route("GET", "organizations", async () => {
+			await orgsLoaded;
+			return { status: 200, body: [orgRow("org-1", "Day Job")] };
+		}),
+		...signedInRoutes(),
+	);
+	vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Linux; Android 14)");
+	await bootApp();
+	await screen.findByText("Initializing Workspace...");
+	await act(async () => {
+		window.dispatchEvent(
+			Object.assign(new Event("beforeinstallprompt", { cancelable: true }), {
+				prompt: async () => {},
+				userChoice: Promise.resolve({ outcome: "accepted" }),
+			}),
+		);
+	});
+	release();
+	expect(await screen.findByText("Install App")).toBeTruthy();
+});

@@ -5,18 +5,14 @@ import { type AppState, initialAppState } from "./AppState";
 import { handleAuthChanged, handleLogin, handleSignUp } from "./handlers/authHandlers";
 import { AttendanceService } from "./services/AttendanceService";
 import { AuthService } from "./services/AuthService";
-import { type BeforeInstallPromptEvent, InstallService } from "./services/InstallService";
 import { LocalStorageService } from "./services/LocalStorageService";
 import { OrgService } from "./services/OrgService";
 import { SettingsService } from "./services/SettingsService";
 import { SupabaseService } from "./services/SupabaseService";
 
-let deferredPrompt: BeforeInstallPromptEvent | null = null;
-
 export const appProgram = Effect.gen(function* () {
 	const supabase = yield* SupabaseService;
 	const auth = yield* AuthService;
-	const installService = yield* InstallService;
 	const orgs = yield* OrgService;
 	const attendance = yield* AttendanceService;
 	const settings = yield* SettingsService;
@@ -52,28 +48,6 @@ export const appProgram = Effect.gen(function* () {
 				yield* Effect.sync(() => {
 					document.documentElement.setAttribute("data-theme", state.theme);
 				});
-			}),
-		),
-		Stream.runDrain,
-		Effect.forkDaemon,
-	);
-
-	// 4. Install Prompt Stream
-	yield* installService.installEvents.pipe(
-		Stream.tap((event) =>
-			Effect.gen(function* () {
-				const shouldShow = yield* Effect.sync(() => {
-					deferredPrompt = event;
-					const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-					const nav = navigator as Navigator & { readonly standalone?: boolean };
-					const isStandalone =
-						window.matchMedia("(display-mode: standalone)").matches || nav.standalone === true;
-					return isMobile && !isStandalone;
-				});
-
-				if (shouldShow) {
-					yield* Queue.offer(intentQueue, { _tag: "SetInstallPromptVisible", visible: true });
-				}
 			}),
 		),
 		Stream.runDrain,
@@ -159,33 +133,6 @@ export const appProgram = Effect.gen(function* () {
 					break;
 				case "DismissConfirm":
 					yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, globalConfirm: Option.none() }));
-					break;
-				case "PromptInstall":
-					if (deferredPrompt) {
-						yield* installService.showPrompt(deferredPrompt);
-						deferredPrompt = null;
-						yield* SubscriptionRef.update(stateRef, (s) => ({
-							...s,
-							isInstallPromptVisible: false,
-						}));
-					} else {
-						yield* SubscriptionRef.update(stateRef, (s) => ({
-							...s,
-							isInstallPromptVisible: false,
-							globalAlert: Option.some(
-								"To install: Tap the browser menu (usually three dots or share icon) and select 'Install app' or 'Add to Home Screen'.",
-							),
-						}));
-					}
-					break;
-				case "SetInstallPromptVisible":
-					yield* SubscriptionRef.update(stateRef, (s) => ({
-						...s,
-						isInstallPromptVisible: intent.visible,
-					}));
-					break;
-				case "DismissInstallPrompt":
-					yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, isInstallPromptVisible: false }));
 					break;
 				default:
 					break;

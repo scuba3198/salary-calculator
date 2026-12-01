@@ -46,9 +46,4 @@ export type AppIntent =
 			readonly email: string;
 			readonly password: string;
 			readonly fullName: string;
-	  }
-
-	// Install
-	| { readonly _tag: "PromptInstall" }
-	| { readonly _tag: "SetInstallPromptVisible"; readonly visible: boolean }
-	| { readonly _tag: "DismissInstallPrompt" };
+	  };
