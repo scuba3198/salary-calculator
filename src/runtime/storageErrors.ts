@@ -16,4 +16,3 @@ export class LocalStorageDecodeError extends Schema.TaggedError<LocalStorageDeco
 ) {}
 
 export type LocalStorageError = LocalStorageUnavailableError | LocalStorageDecodeError;
-
