@@ -20,6 +20,14 @@ export const handleAuthChanged = (
 	supabase: SupabaseService,
 ) =>
 	Effect.gen(function* () {
+		// supabase-js reports the same user again on startup, token refresh and tab focus.
+		// Only a change of identity needs a reload; otherwise keep the fresher user object.
+		const current = yield* SubscriptionRef.get(stateRef);
+		if (user && Option.isSome(current.user) && current.user.value.id === user.id) {
+			yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, user: Option.some(user) }));
+			return;
+		}
+
 		// 1. Interrupt any running sync fiber
 		const oldFiber = yield* Ref.get(syncFiberRef);
 		if (oldFiber) {

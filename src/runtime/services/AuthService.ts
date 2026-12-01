@@ -15,18 +15,6 @@ export class AuthService extends Effect.Service<AuthService>()("AuthService", {
 				emit(Effect.succeed(Chunk.make({ event, user: session?.user ?? null })));
 			});
 
-			// Emit initial session immediately
-			client.auth.getSession().then(({ data: { session } }) => {
-				emit(
-					Effect.succeed(
-						Chunk.make({
-							event: "INITIAL_SESSION",
-							user: session?.user ?? null,
-						}),
-					),
-				);
-			});
-
 			return Effect.sync(() => subscription.unsubscribe());
 		});
 

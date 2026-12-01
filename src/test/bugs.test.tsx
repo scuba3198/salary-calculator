@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { bootApp, fakeSupabase, route, seedSession } from "./harness";
+import { bootApp, fakeSupabase, orgRow, route, seedSession } from "./harness";
 
 beforeEach(() => {
 	window.localStorage.clear();
@@ -32,4 +32,18 @@ test("when the account fails to load, the user is told and not shown the guest w
 	await bootApp();
 	expect(await screen.findByText(/Couldn't load your workspaces/)).toBeTruthy();
 	expect(screen.queryByText(/Guest Workspace/)).toBeNull();
+});
+
+test("a signed-in boot loads the account once", async () => {
+	seedSession();
+	const api = fakeSupabase(
+		route("GET", "organizations", () => ({ status: 200, body: [orgRow("org-1", "Day Job")] })),
+		route("GET", "attendance", () => ({ status: 200, body: [] })),
+		route("GET", "user_settings", () => ({ status: 200, body: { theme: "dark" } })),
+	);
+	await bootApp();
+	await screen.findByText(/Day Job/);
+	await new Promise((resolve) => setTimeout(resolve, 300));
+	expect(api.count("GET", "organizations")).toBe(1);
+	expect(api.count("GET", "attendance")).toBe(1);
 });
