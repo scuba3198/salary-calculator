@@ -1,161 +1,102 @@
 <div align="center">
 
-# 🇳🇵 Nepali Salary Calculator
-### *The premium workspace for the Nepali workforce.*
+# Nepali salary calculator
 
 [![Deploy to GitHub Pages](https://github.com/scuba3198/salary-calculator/actions/workflows/deploy.yml/badge.svg)](https://github.com/scuba3198/salary-calculator/actions/workflows/deploy.yml)
-[![Live Demo](https://img.shields.io/badge/🚀%20Live-Demo-6366f1)](https://scuba3198.github.io/salary-calculator)
+[![Live demo](https://img.shields.io/badge/Live-Demo-6366f1)](https://scuba3198.github.io/salary-calculator)
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Vite 7](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
 [![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20DB-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 
-<br />
+<img src="./public/assets/screenshot-dark.png" alt="The calculator in dark mode, with a Bikram Sambat month and the monthly salary" width="800" />
 
-<img src="./public/assets/screenshot-dark.png" alt="Nepali Salary Calculator Hero" width="800" style="border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.3);" />
-
-<br />
-
-**[Experience the App Live](https://scuba3198.github.io/salary-calculator)**
-
----
-
-<p align="left">
-Modern, fast, and feature-rich. The **Nepali Salary Calculator** is a premium workspace designed to solve the complexity of tracking workdays across multiple organizations using the native **Bikram Sambat (B.S.)** calendar.
-
-The application is powered by a **Pure Effect-TS Architecture**, where React serves strictly as a logic-less view layer ("Dumb Terminal") while Effect manages the entire application lifecycle, state transitions, and concurrency.
+**[Open the live app](https://scuba3198.github.io/salary-calculator)**
 
 </div>
 
----
+Mark the days you worked on a Bikram Sambat calendar, and the app shows your gross salary, TDS, and net salary for the month. You can keep a separate workspace for each job, each with its own hourly rate, daily hours, and TDS percentage.
 
-## 🏗️ Architectural Blueprint
+| Light mode | Dark mode |
+| :---: | :---: |
+| <img src="./public/assets/screenshot-light.png" alt="The calculator in light mode" width="400" /> | <img src="./public/assets/screenshot-dark.png" alt="The calculator in dark mode" width="400" /> |
 
-The system follows a strict **Reactive Loop** where all side effects are managed by the Effect Runtime.
+## What it does
+
+- **Calendar.** The month grid uses Bikram Sambat dates and marks Saturdays as holidays. Tap a day to mark it as worked. Tap it again to clear it.
+- **Salary.** Each marked day counts as the workspace's daily hours. Gross salary is total hours times the hourly rate. TDS is one flat percentage of the gross.
+- **Workspaces.** Add, rename, switch, and delete workspaces. The app remembers the last workspace you used.
+- **Reset month.** **Reset Month** clears every day marked in the month on screen, after you confirm.
+- **Guest mode.** You can use the app without an account. The guest workspace name, rate, daily hours, and TDS are kept in this browser's `localStorage`. Marked days are not saved for guests. Logging in shows your account's workspaces, and guest data is not copied into the account.
+- **Install.** The app is a PWA. On a phone browser that supports installing, a banner offers **Install App**.
+
+## How it works
+
+React components send intents, such as `ToggleDate`, to a queue. An Effect program reads the queue, calls the services, and updates one `SubscriptionRef` that holds the app state. React reads that state through `useSyncExternalStore` in `src/hooks/useAppRuntime.ts`.
 
 ```mermaid
 graph TD
-    subgraph "React (View Layer)"
-        UI["App Components"]
-    end
-
-    subgraph "Effect Runtime (The Engine)"
-        Queue["AppIntent Queue"]
-        Handlers["Intent Handlers"]
-        Services["Effect Services (Supabase, Auth, Install)"]
-        State["SubscriptionRef (Single Source of Truth)"]
-    end
-
-    UI -- "dispatch(Intent)" --> Queue
-    Queue -- "take" --> Handlers
-    Handlers -- "execute" --> Services
-    Services -- "update" --> State
-    State -- "stateStream" --> UI
+    UI["React components"] -- "dispatch(intent)" --> Queue["Intent queue"]
+    Queue --> Handlers["Intent handlers in src/runtime/AppRuntime.ts"]
+    Handlers --> Services["Services: Supabase, Auth, Org, Attendance, LocalStorage"]
+    Services --> State["SubscriptionRef with the app state"]
+    State -- "state stream" --> UI
 ```
 
----
-
-## 💎 Visual Showcase
-
-| Light Mode Interface | Dark Mode Interface |
-| :---: | :---: |
-| <img src="./public/assets/screenshot-light.png" width="400" style="border-radius: 8px;" /> | <img src="./public/assets/screenshot-dark.png" width="400" style="border-radius: 8px;" /> |
-
----
-
-## ✨ Premium Features
-
-### 🛡️ Smart Guest Protocol
-> **No account? No problem.**
-*   **Instant Access**: Use the full suite of tools immediately via "Transient Guest Mode".
-*   **Saved in this browser**: Guest workspace names, rates, daily hours and TDS are kept in `localStorage`. Marked days are not saved for guests; log in to keep them.
-*   **Separate from your account**: Logging in shows your account's workspaces. Guest data is not copied into the account.
-
-### 🏢 Elite Workspace Management
-*   **Unlimited Organizations**: Manage concurrent jobs or clients in separate silos.
-*   **Granular Economics**: Fine-tune hourly rates (Rs), daily hours, and TDS (%) per workspace.
-
-### 🇳🇵 Native Calendar Precision
-*   **Pure Nepali Experience**: Fully integrated Bikram Sambat system.
-*   **Holiday & Weekend Intel**: Automatic visual cues for non-working days.
-*   **Intuitive Marking**: A "tap-to-log" system that makes tracking feel like a breeze.
-
-### 📊 Financial Command Center
-*   **Live Gross/Net Logic**: Real-time salary projection as you toggle dates.
-*   **Purity First**: All calculations are pure, synchronous functions, ensuring deterministic results across any platform.
-
----
-
-## 🛠️ The Technology Core
-
-| Technology | Purpose |
+| Technology | Use |
 | :--- | :--- |
-| **Effect-TS** | The "Operating System" — state, concurrency, and logic. |
-| **React 19** | The "Dumb Screen" — rendering UI via `useSyncExternalStore`. |
-| **TypeScript** | Strict, industrial-grade type safety with `@tsconfig/strictest`. |
-| **Supabase** | Backend infrastructure (PostgreSQL & Real-time Auth). |
-| **Vanilla CSS** | Pure, hand-optimized styles for a "Glassmorphism" look. |
-| **PWA** | Installable, with app files cached by a service worker. |
+| Effect | App state, the intent queue, and calls to Supabase |
+| React 19 | The UI |
+| TypeScript | Types, checked with `@tsconfig/strictest` |
+| Supabase | Accounts and the Postgres database |
+| CSS | Styles in `src/index.css` |
+| vite-plugin-pwa | The web app manifest and a service worker that caches the app files |
 
----
+## Run it locally
 
-## 🧪 Testing Architecture
+1. Clone the repo and install the dependencies.
 
-We employ a **Fail-Fast Verification Suite** to guarantee reliability:
+	```bash
+	git clone https://github.com/scuba3198/salary-calculator.git
+	cd salary-calculator
+	npm ci
+	```
 
-- **Forbidden Pattern Guard**: `npm run forbidden:check` fails CI on disallowed Effect anti-patterns (e.g. `Effect.runSync`, `Effect.runPromise`, `console.*`, broad `catchAll/mapError`).
-- **End-to-end**: A **Playwright** run on Chromium walks the guest journey, the login dialog and the install banner, and checks the PWA manifest.
-- **Unit and app tests**: **Vitest** covers the salary math (hours × rate, with TDS as one flat percentage) and boots the whole app against a fake Supabase to test what users do.
-- **Continuous Integration**: Sequential fail-fast pipeline executing Biome (lint and format) → Forbidden Pattern Guard → Typecheck → Tests → Build → E2E.
+2. For a new database, follow [Database setup](supabase/README.md) to create the tables, triggers, grants, and RLS policies.
 
----
+3. Create `.env.local` in the repo root with your Supabase project URL and anon key.
 
-## 🚀 Quick Start
+	```bash
+	VITE_SUPABASE_URL=...
+	VITE_SUPABASE_ANON_KEY=...
+	```
 
-### 1. Zero-Config Install
+4. Start the dev server.
+
+	```bash
+	npm run dev
+	```
+
+## Tests and checks
+
+Run the same checks as CI before you push.
+
 ```bash
-git clone https://github.com/scuba3198/salary-calculator.git
-cd salary-calculator
-npm ci
-```
-
-### 2. Configure Supabase (required)
-
-For a fresh database, follow [Database setup](supabase/README.md) to create the tables, triggers, explicit grants, and RLS policies.
-
-Create `.env.local` in the repo root:
-
-```bash
-VITE_SUPABASE_URL=...
-VITE_SUPABASE_ANON_KEY=...
-```
-
-### 3. Local Development
-```bash
-npm run dev
-```
-
-### 4. Verification Suite
-```bash
-# CI parity checks (recommended before pushing)
 npx biome ci src/
 npm run forbidden:check
 npm run typecheck
 npm test
 ```
 
----
+- `npx biome ci src/` checks lint and formatting. `npm run check` fixes what Biome can fix.
+- `npm run forbidden:check` runs `scripts/forbidden-patterns.mjs`. It fails if app code outside tests calls `Effect.runSync`, `Effect.runPromise`, `Effect.catchAll`, `Effect.mapError`, `console.log`, or `console.error`.
+- `npm test` runs Vitest. The tests cover the salary math and boot the whole app against a fake Supabase server to test what a user does.
+- `npx playwright test` runs the end-to-end tests on Chromium against a production build. They cover the guest journey, the login dialog, the install banner, and the PWA manifest.
 
-## 📜 Repository Health
-
-- `npm run check`: Format and lint `src/` with Biome, fixing what it can.
-- `ci.yml`: Automated verification pipeline.
-- `deploy.yml`: Automated CD pipeline for GitHub Pages.
-
----
+`.github/workflows/ci.yml` runs Biome, the forbidden-pattern check, the typecheck, the tests, and the build on every pull request and every push to `master`. Then it runs the Playwright tests. `.github/workflows/deploy.yml` deploys `master` to GitHub Pages.
 
 <div align="center">
-  <sub>Built with ❤️ by <a href="https://github.com/scuba3198">Mumukshu D.C</a></sub>
+  <sub>Built by <a href="https://github.com/scuba3198">Mumukshu D.C</a></sub>
   <br />
   <sub>&copy; 2026 Salary Calculator. All rights reserved.</sub>
 </div>
