@@ -33,27 +33,6 @@ test.describe('Nepali Salary Calculator E2E', () => {
         await expect(page.getByText('Net Salary').locator('..').locator('.value')).toContainText('Rs. 7,200');
     });
 
-    test('Modal Interaction: Install Reminder', async ({ page }) => {
-        // This is OS dependent on actual devices, but the button should trigger our custom alert instead of native
-        // We can simulate an iOS environment if needed, or simply verify the presence of the Alert if we trigger it manually
-        // Just verifying the page loaded mostly to ensure no syntax break.
-
-        // Find the Install App button
-        const installBtn = page.getByRole('button', { name: 'Install App' });
-        if (await installBtn.isVisible()) {
-            await installBtn.click();
-
-            // Since we replaced the native alert with a custom GlobalAlert, we should check for it
-            const alertBox = page.getByText('Installation instructions');
-            if (await alertBox.isVisible()) {
-                await expect(alertBox).toBeVisible();
-                // Click anywhere to dismiss (e.g., the backdrop)
-                await page.mouse.click(10, 10);
-                await expect(alertBox).not.toBeVisible();
-            }
-        }
-    });
-
     test('Modal Interaction: Login UI appears and closes', async ({ page }) => {
         // The "Login" button should be in the header.
         const loginBtn = page.getByRole('button', { name: 'Login', exact: true });
@@ -87,5 +66,34 @@ test.describe('Nepali Salary Calculator E2E', () => {
         expect(manifest.name).toBe('Salary Calculator');
         expect(manifest.short_name).toBe('SalaryCalc');
         expect(manifest.theme_color).toBe('#ffffff');
+    });
+});
+
+test.describe('Install banner on a phone', () => {
+    test.use({
+        userAgent:
+            'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36',
+    });
+
+    test('Install App opens the browser install prompt and hides the banner', async ({ page }) => {
+        await page.goto('/');
+        await expect(page.getByText('Guest Mode: Data is unsaved.')).toBeVisible();
+
+        await page.evaluate(() => {
+            const event = new Event('beforeinstallprompt', { cancelable: true });
+            Object.assign(event, {
+                prompt: async () => {
+                    (window as unknown as { prompted: boolean }).prompted = true;
+                },
+            });
+            window.dispatchEvent(event);
+        });
+
+        const installBtn = page.getByRole('button', { name: 'Install App' });
+        await expect(installBtn).toBeVisible();
+        await installBtn.click();
+
+        expect(await page.evaluate(() => (window as unknown as { prompted?: boolean }).prompted)).toBe(true);
+        await expect(installBtn).toBeHidden();
     });
 });

@@ -104,7 +104,7 @@ graph TD
 We employ a **Fail-Fast Verification Suite** to guarantee reliability:
 
 - **Forbidden Pattern Guard**: `npm run forbidden:check` fails CI on disallowed Effect anti-patterns (e.g. `Effect.runSync`, `Effect.runPromise`, `console.*`, broad `catchAll/mapError`).
-- **End-to-end**: A **Playwright** run on Chromium walks the guest journey, the login and install dialogs, and checks the PWA manifest.
+- **End-to-end**: A **Playwright** run on Chromium walks the guest journey, the login dialog and the install banner, and checks the PWA manifest.
 - **Unit and app tests**: **Vitest** covers the salary math (hours × rate, with TDS as one flat percentage) and boots the whole app against a fake Supabase to test what users do.
 - **Continuous Integration**: Sequential fail-fast pipeline executing Biome (lint and format) → Forbidden Pattern Guard → Typecheck → Tests → Build → E2E.
 
