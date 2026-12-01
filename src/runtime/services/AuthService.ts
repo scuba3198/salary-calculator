@@ -3,22 +3,7 @@ import { Chunk, Effect, Stream } from "effect";
 import { AuthSignInError, AuthSignOutError, AuthSignUpError } from "../../errors";
 import { SupabaseService } from "./SupabaseService";
 
-export interface AuthServiceApi {
-	readonly authChanges: Stream.Stream<{ event: string; user: User | null }, never, never>;
-	readonly signIn: (
-		email: string,
-		password: string,
-	) => Effect.Effect<undefined, AuthSignInError, never>;
-	readonly signUp: (
-		email: string,
-		password: string,
-		fullName: string,
-	) => Effect.Effect<undefined, AuthSignUpError, never>;
-	readonly signOut: () => Effect.Effect<undefined, AuthSignOutError, never>;
-}
-
 export class AuthService extends Effect.Service<AuthService>()("AuthService", {
-	accessors: true,
 	dependencies: [SupabaseService.Default],
 	effect: Effect.gen(function* () {
 		const { client } = yield* SupabaseService;

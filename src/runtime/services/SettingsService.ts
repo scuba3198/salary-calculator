@@ -3,7 +3,6 @@ import type { AppState } from "../AppState";
 import { SupabaseService } from "./SupabaseService";
 
 export class SettingsService extends Effect.Service<SettingsService>()("SettingsService", {
-	accessors: true,
 	dependencies: [SupabaseService.Default],
 	effect: Effect.gen(function* () {
 		const supabase = yield* SupabaseService;

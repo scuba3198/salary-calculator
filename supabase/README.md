@@ -47,6 +47,6 @@ settings, and the attendance metadata trigger. Attendance can reference only the
 signed-in user's organizations. Authenticated users can read, insert, and delete
 attendance; settings and organizations have the operations their app needs.
 
-The old `migrations/fix_date_month_indexing.sql` script is a one-time data repair
-for old installations. It is not part of fresh setup and must not be replayed on
-new data. Its backup table is not an app API table and needs no public grant.
+The one-time `migrations/fix_date_month_indexing.sql` repair for old installations
+is no longer in the tree. If an old database still needs it, take it from git
+history at commit `2861555`. It must not be replayed on new data.

@@ -12,7 +12,6 @@ import { LocalStorageService } from "./LocalStorageService";
 import { SupabaseService } from "./SupabaseService";
 
 export class OrgService extends Effect.Service<OrgService>()("OrgService", {
-	accessors: true,
 	dependencies: [SupabaseService.Default, LocalStorageService.Default],
 	effect: Effect.gen(function* () {
 		const supabase = yield* SupabaseService;
@@ -50,7 +49,6 @@ export class OrgService extends Effect.Service<OrgService>()("OrgService", {
 			}));
 			yield* localStorageService.saveLastOrgId(newOrg.id).pipe(
 				Effect.catchTags({
-					LocalStorageDecodeError: () => Effect.void,
 					LocalStorageUnavailableError: () => Effect.void,
 				}),
 			);
@@ -72,7 +70,6 @@ export class OrgService extends Effect.Service<OrgService>()("OrgService", {
 			}));
 			yield* localStorageService.saveLastOrgId(orgId).pipe(
 				Effect.catchTags({
-					LocalStorageDecodeError: () => Effect.void,
 					LocalStorageUnavailableError: () => Effect.void,
 				}),
 			);
@@ -139,7 +136,6 @@ export class OrgService extends Effect.Service<OrgService>()("OrgService", {
 			) {
 				yield* localStorageService.saveLastOrgId(stateAfterDelete.currentOrgId.value).pipe(
 					Effect.catchTags({
-						LocalStorageDecodeError: () => Effect.void,
 						LocalStorageUnavailableError: () => Effect.void,
 					}),
 				);

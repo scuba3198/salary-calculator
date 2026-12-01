@@ -5,13 +5,7 @@ export interface BeforeInstallPromptEvent extends Event {
 	readonly userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-export interface InstallServiceApi {
-	readonly installEvents: Stream.Stream<BeforeInstallPromptEvent, never, never>;
-	readonly showPrompt: (event: BeforeInstallPromptEvent) => Effect.Effect<void, never, never>;
-}
-
 export class InstallService extends Effect.Service<InstallService>()("InstallService", {
-	accessors: true,
 	effect: Effect.succeed({
 		installEvents: Stream.async<BeforeInstallPromptEvent, never, never>((emit) => {
 			const handler = (e: Event) => {

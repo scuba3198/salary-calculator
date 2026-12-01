@@ -32,17 +32,12 @@ export class AuthSignOutError extends Schema.TaggedError<AuthSignOutError>()("Au
 	cause: Schema.optional(Schema.String),
 }) {}
 
-export class MissingEnvVarError extends Schema.TaggedError<MissingEnvVarError>()(
-	"MissingEnvVarError",
-	{
-		variable: Schema.String,
-		message: Schema.String,
-	},
+export class LocalStorageUnavailableError extends Schema.TaggedError<LocalStorageUnavailableError>()(
+	"LocalStorageUnavailableError",
+	{ message: Schema.String },
 ) {}
 
-export class InvalidEnvVarError extends Schema.TaggedError<InvalidEnvVarError>()(
-	"InvalidEnvVarError",
-	{
-		message: Schema.String,
-	},
+export class LocalStorageDecodeError extends Schema.TaggedError<LocalStorageDecodeError>()(
+	"LocalStorageDecodeError",
+	{ key: Schema.String, message: Schema.String },
 ) {}

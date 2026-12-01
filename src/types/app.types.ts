@@ -1,12 +1,9 @@
-import type { User } from "@supabase/supabase-js";
 import { Option, Schema } from "effect";
 import type { Tables } from "./database.types";
 
 // Database row types (aliases for convenience)
 export type DbOrganization = Tables<"organizations">;
-export type AttendanceRow = Tables<"attendance">;
-export type AttendancePartial = Pick<AttendanceRow, "date_str" | "daily_hours">;
-export type UserSettings = Tables<"user_settings">;
+export type AttendancePartial = Pick<Tables<"attendance">, "date_str" | "daily_hours">;
 
 export const UserId = Schema.String.pipe(Schema.brand("@App/UserId"));
 export type UserId = Schema.Schema.Type<typeof UserId>;
@@ -50,67 +47,8 @@ export interface NepaliDate {
 	day: number;
 }
 
-// Month info (from nepali-calendar utility)
-export interface MonthInfo {
-	year: number;
-	month: number;
-	startWeekday: number; // 0=Sun, 6=Sat
-	daysInMonth: number;
-}
-
-// Monthly salary stats
-export interface MonthlyStats {
-	daysWorked: number;
-	totalHours: number;
-	totalSalary: number;
-	grossSalary: number;
-	tdsAmount: number;
-	netSalary: number;
-}
-
 // Marked dates map: "YYYY-M-D" → daily_hours
 export type MarkedDatesMap = Record<string, number>;
 
 // Theme
 export type Theme = "dark" | "light";
-
-// App Context shape (for store.tsx)
-export interface AppContextValue {
-	viewYear: number;
-	setViewYear: (year: number) => void;
-	viewMonth: number;
-	setViewMonth: (month: number) => void;
-
-	hourlyRate: number;
-	setHourlyRate: (val: number | "") => void;
-	dailyHours: number;
-	setDailyHours: (val: number) => void;
-	tdsPercentage: Option.Option<number>;
-	setTdsPercentage: (val: number | "") => void;
-
-	markedDates: MarkedDatesMap;
-	toggleDate: (year: number, month: number, day: number) => void;
-	isMarked: (year: number, month: number, day: number) => boolean;
-	resetData: () => void;
-	forceLogout: () => void;
-
-	globalAlert: Option.Option<string>;
-	setGlobalAlert: (msg: Option.Option<string>) => void;
-	globalConfirm: Option.Option<{ message: string; onConfirm: () => void }>;
-	setGlobalConfirm: (config: Option.Option<{ message: string; onConfirm: () => void }>) => void;
-
-	user: Option.Option<User>;
-	loadingAuth: boolean;
-	isSyncing: boolean;
-	theme: Theme;
-	toggleTheme: () => void;
-	getMonthlyStats: () => MonthlyStats;
-	currentDate: NepaliDate;
-
-	organizations: Organization[];
-	currentOrg: Option.Option<Organization>;
-	switchOrganization: (orgId: OrganizationId) => void;
-	addOrganization: (name: string) => void;
-	updateOrganization: (id: OrganizationId, updates: Partial<DbOrganization>) => void;
-	deleteOrganization: (id: OrganizationId) => void;
-}

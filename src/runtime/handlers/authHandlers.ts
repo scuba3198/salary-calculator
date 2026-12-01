@@ -10,15 +10,15 @@ import type {
 } from "../../types/app.types";
 import { organizationFromDb } from "../../types/app.types";
 import type { AppState } from "../AppState";
-import type { AuthServiceApi } from "../services/AuthService";
+import type { AuthService } from "../services/AuthService";
 import { LocalStorageService } from "../services/LocalStorageService";
-import type { SupabaseServiceApi } from "../services/SupabaseService";
+import type { SupabaseService } from "../services/SupabaseService";
 
 export const handleAuthChanged = (
 	user: User | null,
 	stateRef: SubscriptionRef.SubscriptionRef<AppState>,
 	syncFiberRef: Ref.Ref<Fiber.RuntimeFiber<void, unknown> | null>,
-	supabase: SupabaseServiceApi,
+	supabase: SupabaseService,
 ) =>
 	Effect.gen(function* () {
 		// 1. Interrupt any running sync fiber
@@ -39,7 +39,6 @@ export const handleAuthChanged = (
 			);
 			const storedCurrentOrgId = yield* storage.loadCurrentOrgId.pipe(
 				Effect.catchTags({
-					LocalStorageDecodeError: () => Effect.succeed(Option.none<OrganizationId>()),
 					LocalStorageUnavailableError: () => Effect.succeed(Option.none<OrganizationId>()),
 				}),
 			);
@@ -106,7 +105,7 @@ export const handleAuthChanged = (
 const loadUserData = (
 	userId: string,
 	stateRef: SubscriptionRef.SubscriptionRef<AppState>,
-	supabase: SupabaseServiceApi,
+	supabase: SupabaseService,
 ) =>
 	Effect.gen(function* () {
 		// Fetch Orgs
@@ -123,7 +122,6 @@ const loadUserData = (
 		const storage = yield* LocalStorageService;
 		const savedIdOption = yield* storage.loadLastOrgId.pipe(
 			Effect.catchTags({
-				LocalStorageDecodeError: () => Effect.succeed(Option.none<OrganizationId>()),
 				LocalStorageUnavailableError: () => Effect.succeed(Option.none<OrganizationId>()),
 			}),
 		);
@@ -162,7 +160,6 @@ const loadUserData = (
 		if (Option.isSome(finalActiveId)) {
 			yield* storage.saveLastOrgId(finalActiveId.value).pipe(
 				Effect.catchTags({
-					LocalStorageDecodeError: () => Effect.void,
 					LocalStorageUnavailableError: () => Effect.void,
 				}),
 			);
@@ -210,12 +207,12 @@ const loadUserData = (
 		}
 	});
 
-export const handleForceLogout = (authService: AuthServiceApi) => authService.signOut();
+export const handleForceLogout = (authService: AuthService) => authService.signOut();
 
 export const handleLogin = (
 	email: string,
 	password: string,
-	auth: AuthServiceApi,
+	auth: AuthService,
 	stateRef: SubscriptionRef.SubscriptionRef<AppState>,
 ) =>
 	Effect.gen(function* () {
@@ -235,7 +232,7 @@ export const handleSignUp = (
 	email: string,
 	password: string,
 	fullName: string,
-	auth: AuthServiceApi,
+	auth: AuthService,
 	stateRef: SubscriptionRef.SubscriptionRef<AppState>,
 ) =>
 	Effect.gen(function* () {

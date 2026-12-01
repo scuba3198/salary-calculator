@@ -1,9 +1,0 @@
-node_modules/
-dist/
-dev-dist/
-.git/
-.agent/
-.agents/
-.env
-.mcp.json
-README.md

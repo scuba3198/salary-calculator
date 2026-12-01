@@ -10,7 +10,6 @@ describe("calculateMonthlyStats", () => {
 		expect(stats({}, 500, 10)).toEqual({
 			daysWorked: 0,
 			totalHours: 0,
-			totalSalary: 0,
 			grossSalary: 0,
 			tdsAmount: 0,
 			netSalary: 0,
@@ -22,7 +21,6 @@ describe("calculateMonthlyStats", () => {
 		expect(stats(dates, 500, 10)).toEqual({
 			daysWorked: 20,
 			totalHours: 160,
-			totalSalary: 80000,
 			grossSalary: 80000,
 			tdsAmount: 8000,
 			netSalary: 72000,

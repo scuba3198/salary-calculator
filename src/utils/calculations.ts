@@ -1,23 +1,10 @@
-export interface MonthlyStats {
-	daysWorked: number;
-	totalHours: number;
-	totalSalary: number;
-	grossSalary: number;
-	tdsAmount: number;
-	netSalary: number;
-}
-
-/**
- * Calculates monthly statistics using pure immutable operations.
- * Eliminates 'let', 'for' loops, and '.forEach' mutations.
- */
 export const calculateMonthlyStats = (
 	markedDates: Readonly<Record<string, number | string>>,
 	viewYear: number,
 	viewMonth: number, // 0-indexed month
 	hourlyRate: number,
 	tdsPercentage: number,
-): MonthlyStats => {
+) => {
 	const { count, totalHours } = Object.entries(markedDates).reduce(
 		(acc, [dateStr, dayHours]) => {
 			const [y, m] = dateStr.split("-").map(Number);
@@ -43,7 +30,6 @@ export const calculateMonthlyStats = (
 	return {
 		daysWorked: count,
 		totalHours,
-		totalSalary: grossSalary, // For backwards compatibility
 		grossSalary,
 		tdsAmount,
 		netSalary,
