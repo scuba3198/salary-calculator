@@ -182,3 +182,20 @@ test("going back from Baisakh never shows Chaitra of the same year", async () =>
 	observer.disconnect();
 	expect(seen).not.toContain(`Chaitra${today.year} BS`);
 });
+
+test("a login error is shown once", async () => {
+	fakeSupabase(
+		route("POST", "token", () => ({
+			status: 400,
+			body: { error: "invalid_grant", error_description: "Invalid login credentials" },
+		})),
+	);
+	await bootApp();
+	fireEvent.click(await screen.findByText("Login"));
+	fireEvent.change(screen.getByLabelText("Email"), { target: { value: USER.email } });
+	fireEvent.change(screen.getByLabelText("Password"), { target: { value: "wrong-pw" } });
+	fireEvent.submit(screen.getByLabelText("Email").closest("form") as HTMLFormElement);
+	await screen.findAllByText("Invalid login credentials");
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	expect(screen.getAllByText("Invalid login credentials")).toHaveLength(1);
+});

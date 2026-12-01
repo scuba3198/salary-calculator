@@ -1,12 +1,10 @@
-import { Option } from "effect";
 import { Loader2, LogIn, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { dispatch, useAppState } from "../hooks/useAppRuntime";
 
 export default function Auth() {
 	const state = useAppState();
-	const { loadingAuth, globalAlert } = state;
-	const globalAlertMessage = Option.getOrUndefined(globalAlert);
+	const { loadingAuth } = state;
 
 	const [isSignUp, setIsSignUp] = useState<boolean>(false);
 	const [email, setEmail] = useState<string>("");
@@ -196,7 +194,7 @@ export default function Auth() {
 					</div>
 				)}
 
-				{(localError || globalAlertMessage) && (
+				{localError && (
 					<div
 						style={{
 							padding: "0.75rem",
@@ -206,7 +204,7 @@ export default function Auth() {
 							fontSize: "0.875rem",
 						}}
 					>
-						{localError || globalAlertMessage}
+						{localError}
 					</div>
 				)}
 
@@ -239,7 +237,6 @@ export default function Auth() {
 					onClick={() => {
 						setIsSignUp(!isSignUp);
 						setLocalError(null);
-						dispatch({ _tag: "DismissAlert" });
 					}}
 					style={{
 						background: "none",
