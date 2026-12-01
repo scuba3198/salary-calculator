@@ -6,7 +6,6 @@ import type {
 	Organization,
 	OrganizationId,
 	Theme,
-	UserId,
 } from "../types/app.types";
 import { getCurrentDate } from "../utils/nepali-calendar";
 import type { AppIntent } from "./AppIntent";
@@ -53,10 +52,6 @@ export const initialAppState: AppState = {
 			hourly_rate: 500,
 			daily_hours: 8,
 			tds_percentage: Option.some(10),
-			user_id: "" as UserId,
-			color: Option.none(),
-			created_at: Option.some(new Date().toISOString()),
-			updated_at: Option.none(),
 		},
 	],
 	currentOrgId: Option.some("guest" as OrganizationId),

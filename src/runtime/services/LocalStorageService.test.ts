@@ -60,6 +60,29 @@ describe("LocalStorageService", () => {
 		expect(error).toMatchObject({ _tag: "LocalStorageDecodeError", key: "organizations" });
 	});
 
+	it("loads a workspace saved by an earlier version", () => {
+		const svc = run(LocalStorageService);
+		window.localStorage.setItem(
+			"organizations",
+			JSON.stringify([
+				{
+					id: "guest",
+					name: "Side Gig",
+					hourly_rate: 600,
+					daily_hours: 7,
+					tds_percentage: { _tag: "Some", value: 5 },
+					user_id: "",
+					color: { _tag: "None" },
+					created_at: { _tag: "Some", value: "2026-01-01T00:00:00.000Z" },
+					updated_at: { _tag: "None" },
+				},
+			]),
+		);
+		expect(run(svc.loadOrganizations)).toMatchObject([
+			{ id: "guest", name: "Side Gig", hourly_rate: 600, daily_hours: 7 },
+		]);
+	});
+
 	it("returns a decode error for saved organizations that are not JSON", () => {
 		const svc = run(LocalStorageService);
 		window.localStorage.setItem("organizations", "{not-json");

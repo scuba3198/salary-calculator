@@ -183,9 +183,6 @@ export class OrgService extends Effect.Service<OrgService>()("OrgService", {
 					onSome: (n) => n,
 				});
 			}
-			if (updates.color !== undefined) {
-				dbUpdates.color = Option.match(updates.color, { onNone: () => null, onSome: (c) => c });
-			}
 
 			yield* supabase.query(
 				"updateOrg",

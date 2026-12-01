@@ -6,7 +6,6 @@ import type {
 	Organization,
 	OrganizationId,
 	Theme,
-	UserId,
 } from "../../types/app.types";
 import { organizationFromDb } from "../../types/app.types";
 import type { AppState } from "../AppState";
@@ -54,10 +53,6 @@ export const handleAuthChanged = (
 									hourly_rate: 500,
 									daily_hours: 8,
 									tds_percentage: Option.some(10),
-									user_id: "" as UserId,
-									color: Option.none(),
-									created_at: Option.some(new Date().toISOString()),
-									updated_at: Option.none(),
 								} as Organization,
 							];
 
