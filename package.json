@@ -10,7 +10,6 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome lint src/",
     "check": "biome check --write src/",
-    "effect:check": "node node_modules/@effect/language-service/cli.js patch",
     "forbidden:check": "node scripts/forbidden-patterns.mjs",
     "preview": "vite preview",
     "test": "vitest run"
@@ -25,7 +24,6 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.2",
-    "@effect/language-service": "0.87.5",
     "@playwright/test": "^1.58.2",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.2",

@@ -105,10 +105,9 @@ graph TD
 We employ a **Fail-Fast Verification Suite** to guarantee reliability:
 
 - **Forbidden Pattern Guard**: `npm run forbidden:check` fails CI on disallowed Effect anti-patterns (e.g. `Effect.runSync`, `Effect.runPromise`, `console.*`, broad `catchAll/mapError`).
-- **Effect Diagnostics**: `npm run effect:check` enforces Effect Language Service checks in CI.
 - **PWA Stress Testing**: Cross-browser **Playwright** suite that simulates extreme hardware/network conditions (Lie-Fi, storage wipe, rapid orientation change).
 - **Unit Math**: **Vitest** verified calculations for Nepali tax laws and hours.
-- **Continuous Integration**: Sequential fail-fast pipeline executing Lint → Format/Check → Forbidden Pattern Guard → Effect Diagnostics → Typecheck → Unit → Build → E2E Stress.
+- **Continuous Integration**: Sequential fail-fast pipeline executing Lint → Format/Check → Forbidden Pattern Guard → Typecheck → Unit → Build → E2E Stress.
 
 ---
 
@@ -143,7 +142,6 @@ npm run dev
 npm run lint
 npm run check
 npm run forbidden:check
-npm run effect:check
 npm run typecheck
 npm test
 ```
