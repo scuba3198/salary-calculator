@@ -3,8 +3,7 @@ import type { Organization, OrganizationId } from "../types/app.types";
 
 export type AppIntent =
 	// Calendar
-	| { readonly _tag: "SetViewYear"; readonly year: number }
-	| { readonly _tag: "SetViewMonth"; readonly month: number }
+	| { readonly _tag: "SetView"; readonly year: number; readonly month: number }
 	| {
 			readonly _tag: "ToggleDate";
 			readonly year: number;

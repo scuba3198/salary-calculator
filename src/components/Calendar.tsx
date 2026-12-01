@@ -13,23 +13,13 @@ const Calendar = () => {
 	const isMarked = (y: number, m: number, d: number) =>
 		Object.hasOwn(markedDates, `${y}-${m + 1}-${d}`);
 
-	const handlePrev = () => {
-		if (viewMonth === 0) {
-			dispatch({ _tag: "SetViewMonth", month: 11 });
-			dispatch({ _tag: "SetViewYear", year: viewYear - 1 });
-		} else {
-			dispatch({ _tag: "SetViewMonth", month: viewMonth - 1 });
-		}
+	// Year and month change in one intent, so no render shows one without the other.
+	const moveMonth = (by: -1 | 1) => {
+		const index = viewYear * 12 + viewMonth + by;
+		dispatch({ _tag: "SetView", year: Math.floor(index / 12), month: index % 12 });
 	};
-
-	const handleNext = () => {
-		if (viewMonth === 11) {
-			dispatch({ _tag: "SetViewMonth", month: 0 });
-			dispatch({ _tag: "SetViewYear", year: viewYear + 1 });
-		} else {
-			dispatch({ _tag: "SetViewMonth", month: viewMonth + 1 });
-		}
-	};
+	const handlePrev = () => moveMonth(-1);
+	const handleNext = () => moveMonth(1);
 
 	const onToggle = (day: number) => {
 		dispatch({ _tag: "ToggleDate", year: viewYear, month: viewMonth, day });

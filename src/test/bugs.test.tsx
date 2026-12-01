@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { getCurrentDate } from "../utils/nepali-calendar";
+import { getCurrentDate, getNepaliMonthName } from "../utils/nepali-calendar";
 import { bootApp, fakeSupabase, orgRow, route, seedSession, USER } from "./harness";
 
 beforeEach(() => {
@@ -163,4 +163,22 @@ test("Reset Month puts the days back and says so when the server delete fails", 
 	await resetMonth();
 	expect(await screen.findByText(/Couldn't sync with the server/)).toBeTruthy();
 	await waitFor(() => expect(hours()).toBe("8"));
+});
+
+test("going back from Baisakh never shows Chaitra of the same year", async () => {
+	fakeSupabase();
+	await bootApp();
+	await screen.findByText(/Guest Mode/);
+	for (let month = today.month - 1; month >= 0; month--) {
+		fireEvent.click(screen.getByTitle("Previous Month"));
+		await screen.findByRole("heading", { level: 2, name: getNepaliMonthName(month) });
+	}
+	const title = document.querySelector(".calendar-title") as HTMLElement;
+	const seen: string[] = [];
+	const observer = new MutationObserver(() => seen.push(title.textContent ?? ""));
+	observer.observe(title, { subtree: true, childList: true, characterData: true });
+	fireEvent.click(screen.getByTitle("Previous Month"));
+	await screen.findByText(`${today.year - 1} BS`);
+	observer.disconnect();
+	expect(seen).not.toContain(`Chaitra${today.year} BS`);
 });

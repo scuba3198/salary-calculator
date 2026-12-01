@@ -81,11 +81,12 @@ export const appProgram = Effect.gen(function* () {
 						theme: (s.theme === "dark" ? "light" : "dark") as Theme,
 					}));
 					break;
-				case "SetViewYear":
-					yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, viewYear: intent.year }));
-					break;
-				case "SetViewMonth":
-					yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, viewMonth: intent.month }));
+				case "SetView":
+					yield* SubscriptionRef.update(stateRef, (s) => ({
+						...s,
+						viewYear: intent.year,
+						viewMonth: intent.month,
+					}));
 					break;
 				case "ToggleDate":
 					yield* attendance.toggleDate(intent.year, intent.month, intent.day, stateRef);
