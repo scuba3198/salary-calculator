@@ -61,3 +61,33 @@ test("signing up when email confirmation is required says to check email", async
 	expect((await screen.findAllByText(/Check your email/)).length).toBeGreaterThan(0);
 	expect(screen.queryByText("Initializing Workspace...")).toBeNull();
 });
+
+const day = (n: number) =>
+	screen
+		.getAllByRole("button")
+		.find(
+			(b) => b.classList.contains("calendar-day") && b.textContent === String(n),
+		) as HTMLElement;
+
+const twoOrgs = [
+	route("GET", "organizations", () => ({
+		status: 200,
+		body: [orgRow("org-1", "Day Job"), orgRow("org-2", "Night Job")],
+	})),
+	route("GET", "attendance", (req) =>
+		req.search.get("organization_id") === "eq.org-2"
+			? { status: 503, body: { message: "offline" } }
+			: { status: 200, body: [] },
+	),
+	route("GET", "user_settings", () => ({ status: 200, body: { theme: "dark" } })),
+];
+
+test("a failed workspace switch leaves the calendar usable", async () => {
+	seedSession();
+	fakeSupabase(...twoOrgs);
+	await bootApp();
+	fireEvent.click(await screen.findByText(/Day Job/));
+	fireEvent.click(screen.getByText("Night Job"));
+	expect(await screen.findByText(/Couldn't sync with the server/)).toBeTruthy();
+	await waitFor(() => expect(day(1).hasAttribute("disabled")).toBe(false));
+});

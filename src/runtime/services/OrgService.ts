@@ -54,6 +54,32 @@ export class OrgService extends Effect.Service<OrgService>()("OrgService", {
 			);
 		});
 
+		// Ends with isSyncing false whether the fetch succeeds or fails.
+		const loadAttendance = (
+			orgId: OrganizationId,
+			stateRef: SubscriptionRef.SubscriptionRef<AppState>,
+		) =>
+			supabase
+				.query<AttendancePartial[]>(
+					"fetchAttendance",
+					supabase.client
+						.from("attendance")
+						.select("date_str, daily_hours")
+						.eq("organization_id", orgId),
+				)
+				.pipe(
+					Effect.flatMap((rows) =>
+						SubscriptionRef.update(stateRef, (s) => ({
+							...s,
+							markedDates: rows.reduce<MarkedDatesMap>((acc, row) => {
+								if (row.date_str) acc[row.date_str] = row.daily_hours ?? 8;
+								return acc;
+							}, {}),
+						})),
+					),
+					Effect.ensuring(SubscriptionRef.update(stateRef, (s) => ({ ...s, isSyncing: false }))),
+				);
+
 		const switchOrganization = Effect.fn("OrgService.switchOrganization")(function* (
 			orgId: OrganizationId,
 			stateRef: SubscriptionRef.SubscriptionRef<AppState>,
@@ -75,24 +101,7 @@ export class OrgService extends Effect.Service<OrgService>()("OrgService", {
 			);
 
 			if (Option.isSome(state.user) && orgId !== "guest") {
-				const attendance = yield* supabase.query<AttendancePartial[]>(
-					"fetchAttendance",
-					supabase.client
-						.from("attendance")
-						.select("date_str, daily_hours")
-						.eq("organization_id", orgId),
-				);
-
-				const remoteDates = attendance.reduce<MarkedDatesMap>((acc, row) => {
-					if (row.date_str) acc[row.date_str] = row.daily_hours ?? 8;
-					return acc;
-				}, {});
-
-				yield* SubscriptionRef.update(stateRef, (s) => ({
-					...s,
-					markedDates: remoteDates,
-					isSyncing: false,
-				}));
+				yield* loadAttendance(orgId, stateRef);
 			} else {
 				yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, isSyncing: false }));
 			}
@@ -139,22 +148,7 @@ export class OrgService extends Effect.Service<OrgService>()("OrgService", {
 						LocalStorageUnavailableError: () => Effect.void,
 					}),
 				);
-				const attendance = yield* supabase.query<AttendancePartial[]>(
-					"fetchAttendance",
-					supabase.client
-						.from("attendance")
-						.select("date_str, daily_hours")
-						.eq("organization_id", stateAfterDelete.currentOrgId.value),
-				);
-				const remoteDates = attendance.reduce<MarkedDatesMap>((acc, row) => {
-					if (row.date_str) acc[row.date_str] = row.daily_hours ?? 8;
-					return acc;
-				}, {});
-				yield* SubscriptionRef.update(stateRef, (s) => ({
-					...s,
-					markedDates: remoteDates,
-					isSyncing: false,
-				}));
+				yield* loadAttendance(stateAfterDelete.currentOrgId.value, stateRef);
 			}
 		});
 
