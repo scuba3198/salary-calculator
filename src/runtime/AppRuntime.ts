@@ -1,9 +1,14 @@
-import { Effect, type Fiber, Option, Queue, Ref, Stream, SubscriptionRef } from "effect";
+import { Effect, Option, Queue, Ref, Stream, SubscriptionRef } from "effect";
 import type { Theme } from "../types/app.types";
 import { getNepaliMonthName } from "../utils/nepali-calendar";
 import type { AppIntent } from "./AppIntent";
 import { type AppState, initialAppState } from "./AppState";
-import { handleAuthChanged, handleLogin, handleSignUp } from "./handlers/authHandlers";
+import {
+	type AccountLoad,
+	handleAuthChanged,
+	handleLogin,
+	handleSignUp,
+} from "./handlers/authHandlers";
 import { AttendanceService } from "./services/AttendanceService";
 import { AuthService } from "./services/AuthService";
 import { LocalStorageService } from "./services/LocalStorageService";
@@ -24,7 +29,7 @@ export const appProgram = Effect.gen(function* () {
 	);
 	const stateRef = yield* SubscriptionRef.make<AppState>({ ...initialAppState, theme });
 	const intentQueue = yield* Queue.unbounded<AppIntent>();
-	const syncFiberRef = yield* Ref.make<Fiber.RuntimeFiber<void, unknown> | null>(null);
+	const accountRef = yield* Ref.make<AccountLoad>(null);
 
 	// 1. Auth Stream → Intent Queue
 	yield* auth.authChanges.pipe(
@@ -64,7 +69,7 @@ export const appProgram = Effect.gen(function* () {
 		Effect.gen(function* () {
 			switch (intent._tag) {
 				case "AuthChanged":
-					yield* handleAuthChanged(intent.user, stateRef, syncFiberRef, supabase);
+					yield* handleAuthChanged(intent.user, stateRef, accountRef, supabase);
 					break;
 				case "ForceLogout":
 					yield* auth.signOut();

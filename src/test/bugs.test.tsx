@@ -220,3 +220,47 @@ test("the 'today' highlight moves when the day changes while the app is open", a
 		vi.useRealTimers();
 	}
 });
+
+const refocusTab = async () => {
+	for (const state of ["hidden", "visible"] as const) {
+		Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+		await act(async () => {
+			// supabase-js listens on window and re-reports the session when the tab is visible again.
+			window.dispatchEvent(new Event("visibilitychange"));
+			await new Promise((r) => setTimeout(r, 50));
+		});
+	}
+};
+
+test("a failed account load is retried when the tab regains focus", async () => {
+	seedSession();
+	let offline = true;
+	fakeSupabase(
+		route("GET", "organizations", () =>
+			offline
+				? { status: 503, body: { message: "offline" } }
+				: { status: 200, body: [orgRow("org-1", "Day Job")] },
+		),
+		route("GET", "attendance", () => ({ status: 200, body: [] })),
+		route("GET", "user_settings", () => ({ status: 200, body: { theme: "dark" } })),
+	);
+	await bootApp();
+	fireEvent.click(await screen.findByText("Got It"));
+	offline = false;
+	await refocusTab();
+	expect(await screen.findByText(/Day Job/)).toBeTruthy();
+});
+
+test("a loaded account is not reloaded when the tab regains focus", async () => {
+	seedSession();
+	const api = fakeSupabase(
+		route("GET", "organizations", () => ({ status: 200, body: [orgRow("org-1", "Day Job")] })),
+		route("GET", "attendance", () => ({ status: 200, body: [] })),
+		route("GET", "user_settings", () => ({ status: 200, body: { theme: "dark" } })),
+	);
+	await bootApp();
+	await screen.findByText(/Day Job/);
+	await refocusTab();
+	await new Promise((r) => setTimeout(r, 200));
+	expect(api.count("GET", "organizations")).toBe(1);
+});
