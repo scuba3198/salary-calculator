@@ -1,28 +1,25 @@
 import { Option, Schema } from "effect";
 import type { InputHTMLAttributes } from "react";
 import { dispatch, useAppState } from "../hooks/useAppRuntime";
-import type { AppIntent } from "../runtime/AppIntent";
-import { DailyHours, HourlyRate, TdsPercentage } from "../types/app.types";
+import { DailyHours, HourlyRate, type Organization, TdsPercentage } from "../types/app.types";
 import { calculateMonthlyStats } from "../utils/calculations";
 
 const rupees = (amount: number) =>
 	`Rs. ${amount.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-
-type SettingIntent = Extract<AppIntent, { readonly value: number | "" }>["_tag"];
 
 const NumberField = ({
 	id,
 	label,
 	value,
 	schema,
-	intent,
+	onValue,
 	...attrs
 }: {
 	readonly id: string;
 	readonly label: string;
 	readonly value: number | "";
 	readonly schema: Schema.Schema<number>;
-	readonly intent: SettingIntent;
+	readonly onValue: (value: number | "") => void;
 } & Pick<InputHTMLAttributes<HTMLInputElement>, "disabled" | "placeholder" | "step" | "max">) => (
 	<div className="input-group">
 		<label htmlFor={id}>{label}</label>
@@ -34,12 +31,12 @@ const NumberField = ({
 			value={value}
 			onChange={(e) => {
 				if (e.target.value === "") {
-					dispatch({ _tag: intent, value: "" });
+					onValue("");
 					return;
 				}
 				const decoded = Schema.decodeUnknownOption(schema)(Number(e.target.value));
 				if (Option.isSome(decoded)) {
-					dispatch({ _tag: intent, value: decoded.value });
+					onValue(decoded.value);
 				} else {
 					e.target.value = String(value);
 				}
@@ -63,6 +60,10 @@ const SalaryStats = () => {
 	const hourlyRate = currentOrg?.hourly_rate ?? 0;
 	const dailyHours = currentOrg?.daily_hours ?? 8;
 	const tdsPercentage = currentOrg?.tds_percentage ?? Option.none<number>();
+
+	const update = (updates: Partial<Organization>) => {
+		if (currentOrg) dispatch({ _tag: "UpdateOrganization", id: currentOrg.id, updates });
+	};
 
 	const stats = calculateMonthlyStats(
 		markedDates,
@@ -97,7 +98,7 @@ const SalaryStats = () => {
 					label="Hourly Rate (Rs)"
 					value={hourlyRate || ""}
 					schema={HourlyRate}
-					intent="SetHourlyRate"
+					onValue={(v) => update({ hourly_rate: v === "" ? 0 : v })}
 					disabled={isSyncing}
 					placeholder="0"
 				/>
@@ -106,7 +107,7 @@ const SalaryStats = () => {
 					label="Daily Hours"
 					value={dailyHours || ""}
 					schema={DailyHours}
-					intent="SetDailyHours"
+					onValue={(v) => update({ daily_hours: v === "" ? 0 : v })}
 					disabled={isSyncing}
 					placeholder=""
 					step="0.5"
@@ -117,7 +118,7 @@ const SalaryStats = () => {
 					label="TDS (%)"
 					value={Option.getOrElse(tdsPercentage, () => "" as const)}
 					schema={TdsPercentage}
-					intent="SetTdsPercentage"
+					onValue={(v) => update({ tds_percentage: v === "" ? Option.none() : Option.some(v) })}
 					disabled={isSyncing}
 					placeholder="None"
 					step="0.1"

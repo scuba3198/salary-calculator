@@ -92,14 +92,14 @@ describe("input boundary", () => {
 	});
 
 	test.each([
-		["hourlyRate", "750", { _tag: "SetHourlyRate", value: 750 }],
-		["dailyHours", "7.5", { _tag: "SetDailyHours", value: 7.5 }],
-		["tdsPercentage", "1.5", { _tag: "SetTdsPercentage", value: 1.5 }],
-		["tdsPercentage", "", { _tag: "SetTdsPercentage", value: "" }],
-	])("accepts %s = %s", (id, value, intent) => {
+		["hourlyRate", "750", { hourly_rate: 750 }],
+		["dailyHours", "7.5", { daily_hours: 7.5 }],
+		["tdsPercentage", "1.5", { tds_percentage: Option.some(1.5) }],
+		["tdsPercentage", "", { tds_percentage: Option.none() }],
+	])("accepts %s = %s", (id, value, updates) => {
 		setState({ hourly_rate: 1, daily_hours: 1, tds: 1 });
 		render(<SalaryStats />);
 		fireEvent.change(document.getElementById(id) as HTMLInputElement, { target: { value } });
-		expect(dispatch).toHaveBeenCalledWith(intent);
+		expect(dispatch).toHaveBeenCalledWith({ _tag: "UpdateOrganization", id: "guest", updates });
 	});
 });

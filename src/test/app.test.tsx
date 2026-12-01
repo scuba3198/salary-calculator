@@ -242,3 +242,18 @@ test("the install banner still shows when the browser offers install while the a
 	release();
 	expect(await screen.findByText("Install App")).toBeTruthy();
 });
+
+test("a failed save shows an alert and the app keeps working", async () => {
+	seedSession();
+	fakeSupabase(
+		route("PATCH", "organizations", () => ({ status: 503, body: { message: "offline" } })),
+		...signedInRoutes(),
+	);
+	await bootApp();
+	await screen.findByText(/Day Job/);
+	fireEvent.change(screen.getByLabelText("Hourly Rate (Rs)"), { target: { value: "750" } });
+	expect(await screen.findByText(/Couldn't sync with the server/)).toBeTruthy();
+	fireEvent.click(screen.getByText("Got It"));
+	fireEvent.click(screen.getByTitle("Switch to Light Mode"));
+	await waitFor(() => expect(document.documentElement.getAttribute("data-theme")).toBe("light"));
+});

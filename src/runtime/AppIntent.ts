@@ -11,11 +11,6 @@ export type AppIntent =
 			readonly month: number;
 			readonly day: number;
 	  }
-
-	// Settings
-	| { readonly _tag: "SetHourlyRate"; readonly value: number | "" }
-	| { readonly _tag: "SetDailyHours"; readonly value: number | "" }
-	| { readonly _tag: "SetTdsPercentage"; readonly value: number | "" }
 	| { readonly _tag: "ToggleTheme" }
 
 	// Organizations

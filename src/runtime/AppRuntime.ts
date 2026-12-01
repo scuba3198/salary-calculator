@@ -7,7 +7,6 @@ import { AttendanceService } from "./services/AttendanceService";
 import { AuthService } from "./services/AuthService";
 import { LocalStorageService } from "./services/LocalStorageService";
 import { OrgService } from "./services/OrgService";
-import { SettingsService } from "./services/SettingsService";
 import { SupabaseService } from "./services/SupabaseService";
 
 export const appProgram = Effect.gen(function* () {
@@ -15,7 +14,6 @@ export const appProgram = Effect.gen(function* () {
 	const auth = yield* AuthService;
 	const orgs = yield* OrgService;
 	const attendance = yield* AttendanceService;
-	const settings = yield* SettingsService;
 	const localStorageService = yield* LocalStorageService;
 	const theme = yield* localStorageService.loadTheme.pipe(
 		Effect.catchTags({
@@ -99,15 +97,6 @@ export const appProgram = Effect.gen(function* () {
 					break;
 				case "DeleteOrganization":
 					yield* orgs.deleteOrganization(intent.id, stateRef);
-					break;
-				case "SetHourlyRate":
-					yield* settings.setHourlyRate(intent.value, stateRef);
-					break;
-				case "SetDailyHours":
-					yield* settings.setDailyHours(intent.value, stateRef);
-					break;
-				case "SetTdsPercentage":
-					yield* settings.setTdsPercentage(intent.value, stateRef);
 					break;
 				case "RequestReset":
 					yield* SubscriptionRef.update(stateRef, (s) => ({

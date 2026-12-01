@@ -1,12 +1,12 @@
 import { Effect, Layer, Option, Queue, Stream } from "effect";
 import { beforeEach, expect, test } from "vitest";
 import { SupabaseQueryError } from "../errors";
+import type { OrganizationId } from "../types/app.types";
 import { appProgram } from "./AppRuntime";
 import { AttendanceService } from "./services/AttendanceService";
 import { AuthService } from "./services/AuthService";
 import { LocalStorageService } from "./services/LocalStorageService";
 import { OrgService } from "./services/OrgService";
-import { SettingsService } from "./services/SettingsService";
 import { SupabaseService } from "./services/SupabaseService";
 
 const bootTheme = () =>
@@ -23,7 +23,6 @@ const bootTheme = () =>
 				Layer.succeed(SupabaseService, {} as SupabaseService),
 				Layer.succeed(OrgService, {} as OrgService),
 				Layer.succeed(AttendanceService, {} as AttendanceService),
-				Layer.succeed(SettingsService, {} as SettingsService),
 			),
 		),
 		Effect.runPromise,
@@ -32,7 +31,11 @@ const bootTheme = () =>
 const afterFailedSave = (failure: Effect.Effect<void, SupabaseQueryError>) =>
 	Effect.gen(function* () {
 		const { stateStream, intentQueue } = yield* appProgram;
-		yield* Queue.offer(intentQueue, { _tag: "SetHourlyRate", value: 750 });
+		yield* Queue.offer(intentQueue, {
+			_tag: "UpdateOrganization",
+			id: "guest" as OrganizationId,
+			updates: { hourly_rate: 750 },
+		});
 		yield* Queue.offer(intentQueue, { _tag: "ToggleTheme" });
 		return yield* stateStream.pipe(
 			Stream.filter((s) => s.theme === "light"),
@@ -46,11 +49,10 @@ const afterFailedSave = (failure: Effect.Effect<void, SupabaseQueryError>) =>
 				LocalStorageService.Default,
 				Layer.succeed(AuthService, { authChanges: Stream.never } as unknown as AuthService),
 				Layer.succeed(SupabaseService, {} as SupabaseService),
-				Layer.succeed(OrgService, {} as OrgService),
+				Layer.succeed(OrgService, {
+					updateOrganization: () => failure,
+				} as unknown as OrgService),
 				Layer.succeed(AttendanceService, {} as AttendanceService),
-				Layer.succeed(SettingsService, {
-					setHourlyRate: () => failure,
-				} as unknown as SettingsService),
 			),
 		),
 		Effect.runPromise,
