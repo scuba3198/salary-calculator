@@ -1,0 +1,2 @@
+# Check out text files with LF on every OS, the line ending Biome formats to.
+* text=auto eol=lf
