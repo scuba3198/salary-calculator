@@ -19,7 +19,7 @@ export class AttendanceService extends Effect.Service<AttendanceService>()("Atte
 			if (!currentOrgId || state.isSyncing) return;
 
 			const dateKey = `${year}-${month + 1}-${day}`;
-			const isAdding = !state.markedDates[dateKey];
+			const isAdding = !Object.hasOwn(state.markedDates, dateKey);
 			const currentOrg = state.organizations.find((o) => o.id === currentOrgId);
 			const hours = currentOrg?.daily_hours ?? 8;
 

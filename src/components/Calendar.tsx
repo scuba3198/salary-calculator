@@ -9,7 +9,8 @@ const Calendar = () => {
 	const { startWeekday, daysInMonth } = getMonthDays(viewYear, viewMonth);
 	const monthName = getNepaliMonthName(viewMonth);
 
-	const isMarked = (y: number, m: number, d: number) => !!markedDates[`${y}-${m + 1}-${d}`];
+	const isMarked = (y: number, m: number, d: number) =>
+		Object.hasOwn(markedDates, `${y}-${m + 1}-${d}`);
 
 	const handlePrev = () => {
 		if (viewMonth === 0) {
