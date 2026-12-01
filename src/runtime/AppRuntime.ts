@@ -27,7 +27,13 @@ export const appProgram = Effect.gen(function* () {
 	const attendance = yield* AttendanceService;
 	const settings = yield* SettingsService;
 	const localStorageService = yield* LocalStorageService;
-	const stateRef = yield* SubscriptionRef.make<AppState>(initialAppState);
+	const theme = yield* localStorageService.loadTheme.pipe(
+		Effect.catchTags({
+			LocalStorageDecodeError: () => Effect.succeed<Theme>("dark"),
+			LocalStorageUnavailableError: () => Effect.succeed<Theme>("dark"),
+		}),
+	);
+	const stateRef = yield* SubscriptionRef.make<AppState>({ ...initialAppState, theme });
 	const intentQueue = yield* Queue.unbounded<AppIntent>();
 	const syncFiberRef = yield* Ref.make<Fiber.RuntimeFiber<void, unknown> | null>(null);
 
