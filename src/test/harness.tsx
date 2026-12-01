@@ -1,5 +1,5 @@
 import { act, render } from "@testing-library/react";
-import { vi } from "vitest";
+import { beforeAll, vi } from "vitest";
 
 export interface FakeRequest {
 	readonly method: string;
@@ -93,6 +93,9 @@ export const route =
 		req.method === method && req.table === table ? respond(req) : undefined;
 
 /** Boots the app the way main.tsx does, with fresh modules, and renders it. */
+// Transform the app once, so a cold cache does not count against the first test's timeout.
+beforeAll(() => import("../App"), 30_000);
+
 export const bootApp = async () => {
 	vi.resetModules();
 	const { runtime } = await import("../runtime/runtime");
