@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calculateMonthlyStats } from "./calculations";
 
 // Baisakh 2081 is viewMonth 0; date keys are "YYYY-M-D" with a 1-indexed month.
-const stats = (dates: Record<string, number | string>, rate: number, tds: number) =>
+const stats = (dates: Record<string, number>, rate: number, tds: number) =>
 	calculateMonthlyStats(dates, 2081, 0, rate, tds);
 
 describe("calculateMonthlyStats", () => {
@@ -56,23 +56,6 @@ describe("calculateMonthlyStats", () => {
 			netSalary: -720,
 		});
 		expect(stats({ "2081-1-1": -8 }, 100, 0)).toMatchObject({ daysWorked: 1, totalHours: -8 });
-	});
-
-	it("reads numeric strings and treats unparseable values as zero", () => {
-		expect(stats({ "2081-1-1": "8", "2081-1-2": 4 }, 200, 0)).toMatchObject({
-			daysWorked: 2,
-			totalHours: 12,
-			grossSalary: 2400,
-		});
-		expect(stats({ "2081-1-1": "abc", "2081-1-2": "" }, 200, 0)).toMatchObject({
-			daysWorked: 2,
-			totalHours: 0,
-		});
-		expect(stats({ "2081-1-1": 8 }, Number.NaN, Number.NaN)).toMatchObject({
-			grossSalary: 0,
-			tdsAmount: 0,
-			netSalary: 0,
-		});
 	});
 
 	it("ignores malformed date keys", () => {

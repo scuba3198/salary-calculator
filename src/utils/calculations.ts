@@ -1,37 +1,23 @@
 export const calculateMonthlyStats = (
-	markedDates: Readonly<Record<string, number | string>>,
+	markedDates: Readonly<Record<string, number>>,
 	viewYear: number,
 	viewMonth: number, // 0-indexed month
 	hourlyRate: number,
 	tdsPercentage: number,
 ) => {
-	const { count, totalHours } = Object.entries(markedDates).reduce(
-		(acc, [dateStr, dayHours]) => {
-			const [y, m] = dateStr.split("-").map(Number);
-			const isCurrentMonth = y === viewYear && m === viewMonth + 1;
-
-			return isCurrentMonth
-				? {
-						count: acc.count + 1,
-						totalHours: acc.totalHours + (Number(dayHours) || 0),
-					}
-				: acc;
-		},
-		{ count: 0, totalHours: 0 },
-	);
-
-	const rate = Number(hourlyRate || 0);
-	const tds = Number(tdsPercentage || 0);
-
-	const grossSalary = totalHours * rate;
-	const tdsAmount = (grossSalary * tds) / 100;
-	const netSalary = grossSalary - tdsAmount;
+	const days = Object.entries(markedDates).filter(([dateStr]) => {
+		const [y, m] = dateStr.split("-").map(Number);
+		return y === viewYear && m === viewMonth + 1;
+	});
+	const totalHours = days.reduce((sum, [, hours]) => sum + hours, 0);
+	const grossSalary = totalHours * hourlyRate;
+	const tdsAmount = (grossSalary * tdsPercentage) / 100;
 
 	return {
-		daysWorked: count,
+		daysWorked: days.length,
 		totalHours,
 		grossSalary,
 		tdsAmount,
-		netSalary,
+		netSalary: grossSalary - tdsAmount,
 	};
 };
