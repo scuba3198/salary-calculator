@@ -19,8 +19,7 @@ jobs:
       - run: npm ci
       - name: Rapid Checks
         run: |
-          npm run lint && \
-          npm run check && \
+          npx biome ci src/ && \
           npm run forbidden:check && \
           npm run typecheck && \
           npm run test

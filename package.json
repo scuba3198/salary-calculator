@@ -8,7 +8,6 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "lint": "biome lint src/",
     "check": "biome check --write src/",
     "forbidden:check": "node scripts/forbidden-patterns.mjs",
     "preview": "vite preview",

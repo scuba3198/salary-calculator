@@ -139,8 +139,7 @@ npm run dev
 ### 4. Verification Suite
 ```bash
 # CI parity checks (recommended before pushing)
-npm run lint
-npm run check
+npx biome ci src/
 npm run forbidden:check
 npm run typecheck
 npm test
