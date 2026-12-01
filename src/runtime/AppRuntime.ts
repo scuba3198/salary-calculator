@@ -95,11 +95,12 @@ export const appProgram = Effect.gen(function* () {
 		Effect.forkDaemon,
 	);
 
-	// 5. Main Intent Loop
-	const processIntentLoop = Effect.forever(
-		Effect.gen(function* () {
-			const intent = yield* Queue.take(intentQueue);
+	const showAlert = (message: string) =>
+		SubscriptionRef.update(stateRef, (s) => ({ ...s, globalAlert: Option.some(message) }));
 
+	// 5. Main Intent Loop
+	const handleIntent = (intent: AppIntent) =>
+		Effect.gen(function* () {
 			switch (intent._tag) {
 				case "AuthChanged":
 					yield* handleAuthChanged(intent.user, stateRef, syncFiberRef, supabase);
@@ -204,7 +205,26 @@ export const appProgram = Effect.gen(function* () {
 				default:
 					break;
 			}
-		}),
+		});
+
+	// A failed intent must not end the loop, or every later dispatch is ignored.
+	const processIntentLoop: Effect.Effect<never, never, LocalStorageService> = Effect.forever(
+		Queue.take(intentQueue).pipe(
+			Effect.flatMap((intent) =>
+				handleIntent(intent).pipe(
+					Effect.catchTags({
+						SupabaseNetworkError: (e) => showAlert(`Couldn't sync with the server: ${e.message}`),
+						SupabaseQueryError: (e) => showAlert(`Couldn't sync with the server: ${e.message}`),
+						AuthSignOutError: (e) => showAlert(`Couldn't log out: ${e.message}`),
+					}),
+					Effect.catchAllDefect((defect) =>
+						Effect.logError("IntentFailed", intent._tag, defect).pipe(
+							Effect.zipRight(showAlert("Something went wrong. Please try again.")),
+						),
+					),
+				),
+			),
+		),
 	);
 
 	yield* Effect.forkDaemon(processIntentLoop);
