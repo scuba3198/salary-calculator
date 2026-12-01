@@ -264,3 +264,67 @@ test("a loaded account is not reloaded when the tab regains focus", async () => 
 	await new Promise((r) => setTimeout(r, 200));
 	expect(api.count("GET", "organizations")).toBe(1);
 });
+
+const dayJobMarked = (failing: string) => [
+	route("GET", "organizations", () => ({
+		status: 200,
+		body: [orgRow("org-1", "Day Job"), orgRow("org-2", "Night Job")],
+	})),
+	route("GET", "attendance", (req) =>
+		req.search.get("organization_id") === `eq.${failing}`
+			? { status: 503, body: { message: "offline" } }
+			: { status: 200, body: [{ date_str: thisMonth, daily_hours: 8 }] },
+	),
+	route("GET", "user_settings", () => ({ status: 200, body: { theme: "dark" } })),
+	route("DELETE", "organizations", () => ({ status: 204 })),
+];
+
+test("a failed switch stays on the current workspace with its days", async () => {
+	seedSession();
+	fakeSupabase(...dayJobMarked("org-2"));
+	await bootApp();
+	await waitFor(() => expect(hours()).toBe("8"));
+	fireEvent.click(screen.getByText(/Day Job/));
+	fireEvent.click(screen.getByText("Night Job"));
+	fireEvent.click(await screen.findByText("Got It"));
+	expect(document.querySelector(".app-header")?.textContent).toContain("Day Job");
+	expect(hours()).toBe("8");
+	expect(window.localStorage.getItem("last_org_id")).not.toBe("org-2");
+});
+
+test("deleting the current workspace keeps it when the next one's days fail to load", async () => {
+	seedSession();
+	const api = fakeSupabase(...dayJobMarked("org-2"));
+	await bootApp();
+	await waitFor(() => expect(hours()).toBe("8"));
+	fireEvent.click(screen.getByText(/Day Job/));
+	const dayJob = screen.getAllByText("Day Job").at(-1)?.closest("div")
+		?.parentElement as HTMLElement;
+	fireEvent.click(within(dayJob).getByTitle("Delete Workspace"));
+	fireEvent.click(await screen.findByText("Confirm"));
+	fireEvent.click(await screen.findByText("Got It"));
+	expect(api.count("DELETE", "organizations")).toBe(0);
+	expect(document.querySelector(".app-header")?.textContent).toContain("Day Job");
+	expect(hours()).toBe("8");
+});
+
+test("an account whose days fail to load shows no workspace, then loads on refocus", async () => {
+	seedSession();
+	let offline = true;
+	fakeSupabase(
+		route("GET", "organizations", () => ({ status: 200, body: [orgRow("org-1", "Day Job")] })),
+		route("GET", "attendance", () =>
+			offline
+				? { status: 503, body: { message: "offline" } }
+				: { status: 200, body: [{ date_str: thisMonth, daily_hours: 8 }] },
+		),
+		route("GET", "user_settings", () => ({ status: 200, body: { theme: "dark" } })),
+	);
+	await bootApp();
+	fireEvent.click(await screen.findByText("Got It"));
+	expect(document.querySelector(".app-header")?.textContent).not.toContain("Day Job");
+	offline = false;
+	await refocusTab();
+	await waitFor(() => expect(hours()).toBe("8"));
+	expect(document.querySelector(".app-header")?.textContent).toContain("Day Job");
+});

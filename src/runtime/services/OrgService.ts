@@ -11,6 +11,25 @@ import type { AppState } from "../AppState";
 import { LocalStorageService } from "./LocalStorageService";
 import { SupabaseService } from "./SupabaseService";
 
+/** A workspace's marked days. Callers commit them to state together with the workspace. */
+export const fetchMarkedDates = (supabase: SupabaseService, orgId: OrganizationId) =>
+	supabase
+		.query<AttendancePartial[]>(
+			"fetchAttendance",
+			supabase.client
+				.from("attendance")
+				.select("date_str, daily_hours")
+				.eq("organization_id", orgId),
+		)
+		.pipe(
+			Effect.map((rows) =>
+				rows.reduce<MarkedDatesMap>((acc, row) => {
+					if (row.date_str) acc[row.date_str] = row.daily_hours ?? 8;
+					return acc;
+				}, {}),
+			),
+		);
+
 export class OrgService extends Effect.Service<OrgService>()("OrgService", {
 	dependencies: [SupabaseService.Default, LocalStorageService.Default],
 	effect: Effect.gen(function* () {
@@ -54,57 +73,35 @@ export class OrgService extends Effect.Service<OrgService>()("OrgService", {
 			);
 		});
 
-		// Ends with isSyncing false whether the fetch succeeds or fails.
-		const loadAttendance = (
-			orgId: OrganizationId,
-			stateRef: SubscriptionRef.SubscriptionRef<AppState>,
-		) =>
-			supabase
-				.query<AttendancePartial[]>(
-					"fetchAttendance",
-					supabase.client
-						.from("attendance")
-						.select("date_str, daily_hours")
-						.eq("organization_id", orgId),
-				)
-				.pipe(
-					Effect.flatMap((rows) =>
-						SubscriptionRef.update(stateRef, (s) => ({
-							...s,
-							markedDates: rows.reduce<MarkedDatesMap>((acc, row) => {
-								if (row.date_str) acc[row.date_str] = row.daily_hours ?? 8;
-								return acc;
-							}, {}),
-						})),
-					),
-					Effect.ensuring(SubscriptionRef.update(stateRef, (s) => ({ ...s, isSyncing: false }))),
-				);
+		const stopSyncing = (stateRef: SubscriptionRef.SubscriptionRef<AppState>) =>
+			SubscriptionRef.update(stateRef, (s) => ({ ...s, isSyncing: false }));
 
 		const switchOrganization = Effect.fn("OrgService.switchOrganization")(function* (
 			orgId: OrganizationId,
 			stateRef: SubscriptionRef.SubscriptionRef<AppState>,
 		) {
 			const state = yield* SubscriptionRef.get(stateRef);
-			const currentOrgId = Option.getOrUndefined(state.currentOrgId);
-			if (currentOrgId === orgId) return;
+			if (Option.getOrUndefined(state.currentOrgId) === orgId) return;
 
+			// Load the days before switching, so a failed load leaves the current workspace on screen.
+			const signedIn = Option.isSome(state.user) && orgId !== "guest";
+			if (signedIn) yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, isSyncing: true }));
+			const markedDates = signedIn
+				? yield* fetchMarkedDates(supabase, orgId).pipe(
+						Effect.tapError(() => stopSyncing(stateRef)),
+					)
+				: {};
 			yield* SubscriptionRef.update(stateRef, (s) => ({
 				...s,
 				currentOrgId: Option.some(orgId),
-				markedDates: {},
-				isSyncing: true,
+				markedDates,
+				isSyncing: false,
 			}));
 			yield* localStorageService.saveLastOrgId(orgId).pipe(
 				Effect.catchTags({
 					LocalStorageUnavailableError: () => Effect.void,
 				}),
 			);
-
-			if (Option.isSome(state.user) && orgId !== "guest") {
-				yield* loadAttendance(orgId, stateRef);
-			} else {
-				yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, isSyncing: false }));
-			}
 		});
 
 		const deleteOrganization = Effect.fn("OrgService.deleteOrganization")(function* (
@@ -115,40 +112,33 @@ export class OrgService extends Effect.Service<OrgService>()("OrgService", {
 			const currentOrgId = Option.getOrUndefined(state.currentOrgId);
 			if (Option.isNone(state.user) || currentOrgId === "guest" || !currentOrgId) return;
 
-			yield* supabase.query(
-				"deleteOrg",
-				supabase.client.from("organizations").delete().eq("id", id),
-			);
+			// Deleting the current workspace moves to the next one. Load its days first, so a
+			// failed load deletes nothing and leaves the current workspace on screen.
+			const nextId =
+				currentOrgId === id ? state.organizations.find((o) => o.id !== id)?.id : undefined;
+			yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, isSyncing: true }));
+			const nextDates = nextId
+				? yield* fetchMarkedDates(supabase, nextId).pipe(
+						Effect.tapError(() => stopSyncing(stateRef)),
+					)
+				: undefined;
 
-			const stateAfterDelete = yield* SubscriptionRef.updateAndGet(stateRef, (s) => {
-				const nextOrgs = s.organizations.filter((o) => o.id !== id);
-				const nextId =
-					Option.isSome(s.currentOrgId) && s.currentOrgId.value === id
-						? Option.fromNullable(nextOrgs[0]?.id ?? null)
-						: s.currentOrgId;
-				return {
-					...s,
-					organizations: nextOrgs,
-					currentOrgId: nextId,
-					...(Option.isSome(s.currentOrgId) &&
-						s.currentOrgId.value === id && {
-							markedDates: {},
-							isSyncing: Option.isSome(nextId),
-						}),
-				};
-			});
+			yield* supabase
+				.query("deleteOrg", supabase.client.from("organizations").delete().eq("id", id))
+				.pipe(Effect.tapError(() => stopSyncing(stateRef)));
 
-			if (
-				Option.isSome(state.currentOrgId) &&
-				state.currentOrgId.value === id &&
-				Option.isSome(stateAfterDelete.currentOrgId)
-			) {
-				yield* localStorageService.saveLastOrgId(stateAfterDelete.currentOrgId.value).pipe(
+			yield* SubscriptionRef.update(stateRef, (s) => ({
+				...s,
+				organizations: s.organizations.filter((o) => o.id !== id),
+				...(nextId && { currentOrgId: Option.some(nextId), markedDates: nextDates ?? {} }),
+				isSyncing: false,
+			}));
+			if (nextId) {
+				yield* localStorageService.saveLastOrgId(nextId).pipe(
 					Effect.catchTags({
 						LocalStorageUnavailableError: () => Effect.void,
 					}),
 				);
-				yield* loadAttendance(stateAfterDelete.currentOrgId.value, stateRef);
 			}
 		});
 

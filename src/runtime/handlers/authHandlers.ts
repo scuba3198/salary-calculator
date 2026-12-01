@@ -2,7 +2,6 @@ import type { User } from "@supabase/supabase-js";
 import { Effect, Fiber, Option, pipe, Ref, SubscriptionRef } from "effect";
 import type {
 	DbOrganization,
-	MarkedDatesMap,
 	Organization,
 	OrganizationId,
 	Theme,
@@ -11,6 +10,7 @@ import { organizationFromDb } from "../../types/app.types";
 import { type AppState, guestOrganization } from "../AppState";
 import type { AuthService } from "../services/AuthService";
 import { LocalStorageService } from "../services/LocalStorageService";
+import { fetchMarkedDates } from "../services/OrgService";
 import type { SupabaseService } from "../services/SupabaseService";
 
 /** The account whose data is loaded or loading. A failed load clears it. */
@@ -163,10 +163,15 @@ const loadUserData = (
 				})
 			: Effect.succeed({ finalOrgs: orgs, finalActiveId: activeIdOption });
 
+		// Show the workspaces only together with the active one's days, so a failed load shows none.
+		const markedDates = Option.isSome(finalActiveId)
+			? yield* fetchMarkedDates(supabase, finalActiveId.value)
+			: {};
 		yield* SubscriptionRef.update(stateRef, (s) => ({
 			...s,
 			organizations: finalOrgs,
 			currentOrgId: finalActiveId,
+			markedDates,
 		}));
 
 		if (Option.isSome(finalActiveId)) {
@@ -175,27 +180,6 @@ const loadUserData = (
 					LocalStorageUnavailableError: () => Effect.void,
 				}),
 			);
-
-			// Fetch Attendance
-			const attendance = yield* supabase.query<import("../../types/app.types").AttendancePartial[]>(
-				"fetchAttendance",
-				supabase.client
-					.from("attendance")
-					.select("date_str, daily_hours")
-					.eq("organization_id", finalActiveId.value),
-			);
-
-			const remoteDates = attendance.reduce<MarkedDatesMap>((acc, row) => {
-				if (row.date_str) {
-					acc[row.date_str] = row.daily_hours ?? 8;
-				}
-				return acc;
-			}, {});
-
-			yield* SubscriptionRef.update(stateRef, (s) => ({
-				...s,
-				markedDates: remoteDates,
-			}));
 		}
 
 		// Theme
