@@ -1,11 +1,17 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
 import { dispatch, useAppState } from "../hooks/useAppRuntime";
 import { getCurrentDate, getMonthDays, getNepaliMonthName } from "../utils/nepali-calendar";
 
 const Calendar = () => {
 	const state = useAppState();
 	const { viewYear, viewMonth, markedDates, isSyncing } = state;
-	const currentDate = getCurrentDate();
+	// "Today" depends on the clock, so re-read it each minute while the calendar is on screen.
+	const [currentDate, setCurrentDate] = useState(getCurrentDate);
+	useEffect(() => {
+		const timer = setInterval(() => setCurrentDate(getCurrentDate()), 60_000);
+		return () => clearInterval(timer);
+	}, []);
 
 	const { startWeekday, daysInMonth } = getMonthDays(viewYear, viewMonth);
 	const monthName = getNepaliMonthName(viewMonth);

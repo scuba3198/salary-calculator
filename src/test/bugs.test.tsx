@@ -199,3 +199,24 @@ test("a login error is shown once", async () => {
 	await new Promise((resolve) => setTimeout(resolve, 100));
 	expect(screen.getAllByText("Invalid login credentials")).toHaveLength(1);
 });
+
+test("the 'today' highlight moves when the day changes while the app is open", async () => {
+	vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "setInterval", "Date"] });
+	try {
+		vi.setSystemTime(new Date("2026-06-10T12:00:00"));
+		fakeSupabase();
+		const view = await bootApp();
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(500);
+		});
+		const before = view.container.querySelector(".calendar-day.today")?.textContent;
+		expect(before).toBeTruthy();
+		vi.setSystemTime(new Date("2026-06-11T12:00:00"));
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(61_000);
+		});
+		expect(view.container.querySelector(".calendar-day.today")?.textContent).not.toBe(before);
+	} finally {
+		vi.useRealTimers();
+	}
+});
