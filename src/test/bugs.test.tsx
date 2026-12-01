@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { bootApp, fakeSupabase, orgRow, route, seedSession, USER } from "./harness";
 
@@ -90,4 +90,26 @@ test("a failed workspace switch leaves the calendar usable", async () => {
 	fireEvent.click(screen.getByText("Night Job"));
 	expect(await screen.findByText(/Couldn't sync with the server/)).toBeTruthy();
 	await waitFor(() => expect(day(1).hasAttribute("disabled")).toBe(false));
+});
+
+test("deleting a workspace asks first and only deletes on confirm", async () => {
+	seedSession();
+	const api = fakeSupabase(
+		route("DELETE", "organizations", () => ({ status: 204 })),
+		...twoOrgs,
+	);
+	await bootApp();
+	fireEvent.click(await screen.findByText(/Day Job/));
+	const nightJob = screen.getByText("Night Job").closest("div")?.parentElement as HTMLElement;
+	fireEvent.click(within(nightJob).getByTitle("Delete Workspace"));
+	expect(await screen.findByText(/Delete "Night Job"/)).toBeTruthy();
+	expect(api.count("DELETE", "organizations")).toBe(0);
+	fireEvent.click(screen.getByText("Cancel"));
+	await waitFor(() => expect(screen.queryByText("Are you sure?")).toBeNull());
+	expect(screen.getByText("Night Job")).toBeTruthy();
+	fireEvent.click(within(nightJob).getByTitle("Delete Workspace"));
+	fireEvent.click(await screen.findByText("Confirm"));
+	await waitFor(() => expect(api.count("DELETE", "organizations")).toBe(1));
+	await waitFor(() => expect(screen.queryByText("Night Job")).toBeNull());
+	expect(screen.queryByText("Are you sure?")).toBeNull();
 });

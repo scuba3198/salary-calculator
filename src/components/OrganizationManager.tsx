@@ -134,7 +134,7 @@ export default function OrganizationManager({ onClose }: Props) {
 										{organizations.length > 1 && org.id !== "guest" && (
 											<button
 												type="button"
-												onClick={() => dispatch({ _tag: "DeleteOrganization", id: org.id })}
+												onClick={() => dispatch({ _tag: "RequestDeleteOrganization", id: org.id })}
 												className="icon-btn"
 												style={{ padding: "0.25rem", color: "var(--accent)" }}
 												title="Delete Workspace"

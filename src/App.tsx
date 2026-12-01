@@ -357,7 +357,10 @@ function App() {
 										</button>
 										<button
 											type="button"
-											onClick={() => dispatch(globalConfirm.value.intentOnConfirm)}
+											onClick={() => {
+												dispatch({ _tag: "DismissConfirm" });
+												dispatch(globalConfirm.value.intentOnConfirm);
+											}}
 											className="primary-btn"
 											style={{ flex: 1 }}
 										>

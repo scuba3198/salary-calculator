@@ -98,6 +98,15 @@ export const appProgram = Effect.gen(function* () {
 				case "UpdateOrganization":
 					yield* orgs.updateOrganization(intent.id, intent.updates, stateRef);
 					break;
+				case "RequestDeleteOrganization":
+					yield* SubscriptionRef.update(stateRef, (s) => ({
+						...s,
+						globalConfirm: Option.some({
+							message: `Delete "${s.organizations.find((o) => o.id === intent.id)?.name ?? "this workspace"}" and every day marked in it? This cannot be undone.`,
+							intentOnConfirm: { _tag: "DeleteOrganization", id: intent.id } as const,
+						}),
+					}));
+					break;
 				case "DeleteOrganization":
 					yield* orgs.deleteOrganization(intent.id, stateRef);
 					break;

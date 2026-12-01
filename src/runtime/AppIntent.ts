@@ -21,6 +21,7 @@ export type AppIntent =
 			readonly id: OrganizationId;
 			readonly updates: Partial<Organization>;
 	  }
+	| { readonly _tag: "RequestDeleteOrganization"; readonly id: OrganizationId }
 	| { readonly _tag: "DeleteOrganization"; readonly id: OrganizationId }
 
 	// Data Management
