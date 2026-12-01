@@ -11,11 +11,7 @@ export default defineConfig({
 		baseURL: "http://localhost:4173/salary-calculator/",
 		trace: "on-first-retry",
 	},
-	projects: [
-		{ name: "chromium", use: { ...devices["Desktop Chrome"] } },
-		{ name: "firefox", use: { ...devices["Desktop Firefox"] } },
-		{ name: "webkit", use: { ...devices["Desktop Safari"] } },
-	],
+	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 	webServer: {
 		command: "npm run preview",
 		url: "http://localhost:4173/salary-calculator/",

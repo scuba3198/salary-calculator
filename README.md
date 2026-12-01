@@ -95,7 +95,7 @@ graph TD
 | **TypeScript** | Strict, industrial-grade type safety with `@tsconfig/strictest`. |
 | **Supabase** | Backend infrastructure (PostgreSQL & Real-time Auth). |
 | **Vanilla CSS** | Pure, hand-optimized styles for a "Glassmorphism" look. |
-| **PWA** | Offline-first functionality with specialized stress-tested resilience. |
+| **PWA** | Installable, with app files cached by a service worker. |
 
 ---
 
@@ -104,9 +104,9 @@ graph TD
 We employ a **Fail-Fast Verification Suite** to guarantee reliability:
 
 - **Forbidden Pattern Guard**: `npm run forbidden:check` fails CI on disallowed Effect anti-patterns (e.g. `Effect.runSync`, `Effect.runPromise`, `console.*`, broad `catchAll/mapError`).
-- **PWA Stress Testing**: Cross-browser **Playwright** suite that simulates extreme hardware/network conditions (Lie-Fi, storage wipe, rapid orientation change).
+- **End-to-end**: A **Playwright** run on Chromium walks the guest journey, the login and install dialogs, and checks the PWA manifest.
 - **Unit and app tests**: **Vitest** covers the salary math (hours × rate, with TDS as one flat percentage) and boots the whole app against a fake Supabase to test what users do.
-- **Continuous Integration**: Sequential fail-fast pipeline executing Lint → Format/Check → Forbidden Pattern Guard → Typecheck → Unit → Build → E2E Stress.
+- **Continuous Integration**: Sequential fail-fast pipeline executing Biome (lint and format) → Forbidden Pattern Guard → Typecheck → Tests → Build → E2E.
 
 ---
 
