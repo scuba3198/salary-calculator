@@ -24,9 +24,6 @@ export default defineConfig({
 					},
 				],
 			},
-			devOptions: {
-				enabled: true,
-			},
 		}),
 	],
 	base: "/salary-calculator/",
