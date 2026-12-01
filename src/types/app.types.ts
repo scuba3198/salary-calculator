@@ -14,19 +14,22 @@ export type UserId = Schema.Schema.Type<typeof UserId>;
 export const OrganizationId = Schema.String.pipe(Schema.brand("@App/OrganizationId"));
 export type OrganizationId = Schema.Schema.Type<typeof OrganizationId>;
 
-export type MarkedDateKey = `${number}-${number}-${number}`;
+export const HourlyRate = Schema.Number.pipe(Schema.greaterThanOrEqualTo(0));
+export const DailyHours = Schema.Number.pipe(Schema.between(0, 24));
+export const TdsPercentage = Schema.Number.pipe(Schema.between(0, 100));
 
-export interface Organization {
-	readonly id: OrganizationId;
-	readonly name: string;
-	readonly hourly_rate: number;
-	readonly daily_hours: number;
-	readonly tds_percentage: Option.Option<number>;
-	readonly user_id: UserId;
-	readonly color: Option.Option<string>;
-	readonly created_at: Option.Option<string>;
-	readonly updated_at: Option.Option<string>;
-}
+export const Organization = Schema.Struct({
+	id: OrganizationId,
+	name: Schema.String,
+	hourly_rate: HourlyRate,
+	daily_hours: DailyHours,
+	tds_percentage: Schema.Option(TdsPercentage),
+	user_id: UserId,
+	color: Schema.Option(Schema.String),
+	created_at: Schema.Option(Schema.String),
+	updated_at: Schema.Option(Schema.String),
+});
+export type Organization = typeof Organization.Type;
 
 export const organizationFromDb = (row: DbOrganization): Organization => ({
 	id: row.id as OrganizationId,

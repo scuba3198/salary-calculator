@@ -68,6 +68,28 @@ describe("LocalStorageService", () => {
 		expect(marked["2081-1-1"]).toBe(8);
 	});
 
+	it("loads saved organizations back as domain values", () => {
+		const svc = run(LocalStorageService);
+		run(svc.persistFromState({ ...initialAppState, user: Option.none() }));
+		const [org] = run(svc.loadOrganizations);
+		expect(Option.isOption(org?.tds_percentage)).toBe(true);
+		expect(org?.tds_percentage).toEqual(Option.some(10));
+	});
+
+	it.each([
+		["missing TDS", { tds_percentage: undefined }],
+		["negative rate", { hourly_rate: -1 }],
+		["over 24 daily hours", { daily_hours: 25 }],
+		["TDS over 100", { tds_percentage: { _tag: "Some", value: 150 } }],
+	])("rejects a saved organization with %s", (_, patch) => {
+		const svc = run(LocalStorageService);
+		run(svc.persistFromState({ ...initialAppState, user: Option.none() }));
+		const [saved] = JSON.parse(window.localStorage.getItem("organizations") ?? "[]");
+		window.localStorage.setItem("organizations", JSON.stringify([{ ...saved, ...patch }]));
+		const error = run(Effect.flip(svc.loadOrganizations));
+		expect(error).toMatchObject({ _tag: "LocalStorageDecodeError", key: "organizations" });
+	});
+
 	it("handles invalid JSON by returning decode error", () => {
 		const svc = run(LocalStorageService);
 		window.localStorage.setItem("markedDates", "{not-json");

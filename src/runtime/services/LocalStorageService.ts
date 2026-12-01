@@ -1,5 +1,10 @@
 import { Effect, Option, Schema } from "effect";
-import type { MarkedDatesMap, Organization, OrganizationId, Theme } from "../../types/app.types";
+import {
+	type MarkedDatesMap,
+	Organization,
+	type OrganizationId,
+	type Theme,
+} from "../../types/app.types";
 import type { AppState } from "../AppState";
 import {
 	LocalStorageDecodeError,
@@ -18,14 +23,7 @@ const ThemeSchema = Schema.Union(Schema.Literal("dark"), Schema.Literal("light")
 
 const MarkedDatesSchema = Schema.Record({ key: Schema.String, value: Schema.Number });
 
-const OrganizationsSchema = Schema.Array(
-	Schema.Struct({
-		id: Schema.String,
-		name: Schema.String,
-		hourly_rate: Schema.Number,
-		daily_hours: Schema.Number,
-	}),
-);
+const OrganizationsSchema = Schema.Array(Organization);
 
 export interface LocalStorageServiceApi {
 	readonly loadTheme: Effect.Effect<Theme, LocalStorageError>;
@@ -59,10 +57,10 @@ const makeStoragePort = (): StoragePort => {
 	return new BrowserStoragePort(window.localStorage);
 };
 
-const parseJson = <A>(
+const parseJson = <A, I>(
 	key: string,
 	raw: string | null,
-	schema: Schema.Schema<A>,
+	schema: Schema.Schema<A, I>,
 ): Effect.Effect<A, LocalStorageError> =>
 	Effect.try({
 		try: (): unknown => (raw === null || raw === "" ? {} : JSON.parse(raw)),
@@ -173,10 +171,7 @@ export const LocalStorageService = Effect.Service<LocalStorageServiceApi>()("Loc
 		const loadOrganizations: LocalStorageServiceApi["loadOrganizations"] = Effect.gen(function* () {
 			const raw = storage.getItem(ORGANIZATIONS_KEY);
 			if (!raw) return [];
-			yield* parseJson(ORGANIZATIONS_KEY, raw, OrganizationsSchema);
-			// For now, we trust existing manual mapping code in AppState/AuthHandlers
-			// to coerce raw rows into Organization domain objects.
-			return JSON.parse(raw) as ReadonlyArray<Organization>;
+			return yield* parseJson(ORGANIZATIONS_KEY, raw, OrganizationsSchema);
 		});
 
 		const saveOrganizations: LocalStorageServiceApi["saveOrganizations"] = (orgs) =>
