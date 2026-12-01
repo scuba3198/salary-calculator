@@ -1,11 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { Effect, Fiber, Option, pipe, Ref, SubscriptionRef } from "effect";
-import type {
-	DbOrganization,
-	Organization,
-	OrganizationId,
-	Theme,
-} from "../../types/app.types";
+import type { DbOrganization, Organization, OrganizationId, Theme } from "../../types/app.types";
 import { organizationFromDb } from "../../types/app.types";
 import { type AppState, guestOrganization } from "../AppState";
 import type { AuthService } from "../services/AuthService";
