@@ -35,7 +35,7 @@ export class AuthService extends Effect.Service<AuthService>()("AuthService", {
 			password: string,
 			fullName: string,
 		) {
-			const { error } = yield* Effect.tryPromise({
+			const { data, error } = yield* Effect.tryPromise({
 				try: () =>
 					client.auth.signUp({
 						email,
@@ -49,6 +49,7 @@ export class AuthService extends Effect.Service<AuthService>()("AuthService", {
 					}),
 			});
 			if (error) return yield* new AuthSignUpError({ message: error.message });
+			return { signedIn: data.session !== null };
 		});
 
 		const signOut = Effect.fn("AuthService.signOut")(function* () {

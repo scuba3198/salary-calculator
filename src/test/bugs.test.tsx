@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { bootApp, fakeSupabase, orgRow, route, seedSession } from "./harness";
+import { bootApp, fakeSupabase, orgRow, route, seedSession, USER } from "./harness";
 
 beforeEach(() => {
 	window.localStorage.clear();
@@ -46,4 +46,18 @@ test("a signed-in boot loads the account once", async () => {
 	await new Promise((resolve) => setTimeout(resolve, 300));
 	expect(api.count("GET", "organizations")).toBe(1);
 	expect(api.count("GET", "attendance")).toBe(1);
+});
+
+test("signing up when email confirmation is required says to check email", async () => {
+	fakeSupabase(route("POST", "signup", () => ({ status: 200, body: { ...USER, identities: [] } })));
+	await bootApp();
+	fireEvent.click(await screen.findByText("Login"));
+	fireEvent.click(screen.getByText("Don't have an account? Sign Up"));
+	fireEvent.change(screen.getByLabelText("Full Name"), { target: { value: "Test Worker" } });
+	fireEvent.change(screen.getByLabelText("Email"), { target: { value: USER.email } });
+	fireEvent.change(screen.getByLabelText("Password"), { target: { value: "pw-123456" } });
+	fireEvent.change(screen.getByLabelText("Confirm Password"), { target: { value: "pw-123456" } });
+	fireEvent.submit(screen.getByLabelText("Email").closest("form") as HTMLFormElement);
+	expect((await screen.findAllByText(/Check your email/)).length).toBeGreaterThan(0);
+	expect(screen.queryByText("Initializing Workspace...")).toBeNull();
 });

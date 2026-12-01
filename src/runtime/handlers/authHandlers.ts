@@ -242,6 +242,16 @@ export const handleSignUp = (
 	Effect.gen(function* () {
 		yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, loadingAuth: true }));
 		yield* auth.signUp(email, password, fullName).pipe(
+			// Without a session no auth event follows, so nothing else would end the loading state.
+			Effect.flatMap(({ signedIn }) =>
+				signedIn
+					? Effect.void
+					: SubscriptionRef.update(stateRef, (s) => ({
+							...s,
+							globalAlert: Option.some("Check your email to confirm your account, then log in."),
+							loadingAuth: false,
+						})),
+			),
 			Effect.catchTag("AuthSignUpError", (err) =>
 				SubscriptionRef.update(stateRef, (s) => ({
 					...s,
