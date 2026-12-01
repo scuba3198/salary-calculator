@@ -26,7 +26,7 @@ export type AppIntent =
 
 	// Data Management
 	| { readonly _tag: "RequestReset" }
-	| { readonly _tag: "ConfirmAction" }
+	| { readonly _tag: "ResetMonth"; readonly year: number; readonly month: number }
 	| { readonly _tag: "DismissConfirm" }
 	| { readonly _tag: "DismissAlert" }
 	| { readonly _tag: "ShowAlert"; readonly message: string }

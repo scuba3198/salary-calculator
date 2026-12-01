@@ -1,5 +1,6 @@
 import { Effect, type Fiber, Option, Queue, Ref, Stream, SubscriptionRef } from "effect";
 import type { Theme } from "../types/app.types";
+import { getNepaliMonthName } from "../utils/nepali-calendar";
 import type { AppIntent } from "./AppIntent";
 import { type AppState, initialAppState } from "./AppState";
 import { handleAuthChanged, handleLogin, handleSignUp } from "./handlers/authHandlers";
@@ -114,14 +115,17 @@ export const appProgram = Effect.gen(function* () {
 					yield* SubscriptionRef.update(stateRef, (s) => ({
 						...s,
 						globalConfirm: Option.some({
-							message: "Are you sure you want to clear all data for this organization?",
-							intentOnConfirm: { _tag: "ConfirmAction" } as const,
+							message: `Clear every day marked in ${getNepaliMonthName(s.viewMonth)} ${s.viewYear}?`,
+							intentOnConfirm: {
+								_tag: "ResetMonth",
+								year: s.viewYear,
+								month: s.viewMonth,
+							} as const,
 						}),
 					}));
 					break;
-				case "ConfirmAction":
-					yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, globalConfirm: Option.none() }));
-					yield* attendance.resetData(stateRef);
+				case "ResetMonth":
+					yield* attendance.resetMonth(intent.year, intent.month, stateRef);
 					break;
 				case "DismissAlert":
 					yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, globalAlert: Option.none() }));

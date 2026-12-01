@@ -70,30 +70,51 @@ export class AttendanceService extends Effect.Service<AttendanceService>()("Atte
 			);
 		});
 
-		const resetData = Effect.fn("AttendanceService.resetData")(function* (
+		const resetMonth = Effect.fn("AttendanceService.resetMonth")(function* (
+			year: number,
+			month: number,
 			stateRef: SubscriptionRef.SubscriptionRef<AppState>,
 		) {
 			const state = yield* SubscriptionRef.get(stateRef);
 			const currentOrgId = Option.getOrUndefined(state.currentOrgId);
 			if (!currentOrgId || state.isSyncing) return;
 
-			yield* SubscriptionRef.update(stateRef, (s) => ({ ...s, markedDates: {} }));
+			const prefix = `${year}-${month + 1}-`;
+			const removed = Object.fromEntries(
+				Object.entries(state.markedDates).filter(([key]) => key.startsWith(prefix)),
+			);
+			const keys = Object.keys(removed);
+			if (keys.length === 0) return;
+
+			yield* SubscriptionRef.update(stateRef, (s) => ({
+				...s,
+				markedDates: Object.fromEntries(
+					Object.entries(s.markedDates).filter(([key]) => !key.startsWith(prefix)),
+				),
+			}));
 
 			if (Option.isNone(state.user) || currentOrgId === "guest") return;
 
 			yield* supabase
 				.query(
-					"resetAttendance",
-					supabase.client.from("attendance").delete().eq("organization_id", currentOrgId),
+					"resetMonth",
+					supabase.client
+						.from("attendance")
+						.delete()
+						.eq("organization_id", currentOrgId)
+						.in("date_str", keys),
 				)
 				.pipe(
-					Effect.catchTags({
-						SupabaseNetworkError: () => Effect.void,
-						SupabaseQueryError: () => Effect.void,
-					}),
+					// The server still has the days, so show them again; the loop reports the error.
+					Effect.tapError(() =>
+						SubscriptionRef.update(stateRef, (s) => ({
+							...s,
+							markedDates: { ...s.markedDates, ...removed },
+						})),
+					),
 				);
 		});
 
-		return { toggleDate, resetData };
+		return { toggleDate, resetMonth };
 	}),
 }) {}

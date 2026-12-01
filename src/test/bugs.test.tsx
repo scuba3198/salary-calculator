@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { getCurrentDate } from "../utils/nepali-calendar";
 import { bootApp, fakeSupabase, orgRow, route, seedSession, USER } from "./harness";
 
 beforeEach(() => {
@@ -112,4 +113,54 @@ test("deleting a workspace asks first and only deletes on confirm", async () => 
 	await waitFor(() => expect(api.count("DELETE", "organizations")).toBe(1));
 	await waitFor(() => expect(screen.queryByText("Night Job")).toBeNull());
 	expect(screen.queryByText("Are you sure?")).toBeNull();
+});
+
+const today = getCurrentDate();
+const thisMonth = `${today.year}-${today.month + 1}-1`;
+const otherMonth = today.month === 0 ? `${today.year - 1}-12-1` : `${today.year}-${today.month}-1`;
+const hours = () =>
+	screen.getByText("Total Hours").parentElement?.querySelector(".value")?.textContent;
+
+const resetRoutes = (deleteStatus: number) => [
+	route("GET", "organizations", () => ({ status: 200, body: [orgRow("org-1", "Day Job")] })),
+	route("GET", "attendance", () => ({
+		status: 200,
+		body: [
+			{ date_str: thisMonth, daily_hours: 8 },
+			{ date_str: otherMonth, daily_hours: 8 },
+		],
+	})),
+	route("GET", "user_settings", () => ({ status: 200, body: { theme: "dark" } })),
+	route("DELETE", "attendance", () =>
+		deleteStatus === 204 ? { status: 204 } : { status: deleteStatus, body: { message: "offline" } },
+	),
+];
+
+const resetMonth = async () => {
+	await screen.findByText(/Day Job/);
+	await waitFor(() => expect(hours()).toBe("8"));
+	fireEvent.click(screen.getByText("Reset Month"));
+	fireEvent.click(await screen.findByText("Confirm"));
+};
+
+test("Reset Month clears only the month on screen", async () => {
+	seedSession();
+	const api = fakeSupabase(...resetRoutes(204));
+	await bootApp();
+	await resetMonth();
+	await waitFor(() => expect(api.count("DELETE", "attendance")).toBe(1));
+	const del = api.calls.find((c) => c.method === "DELETE");
+	expect(del?.search.get("date_str")).toBe(`in.(${thisMonth})`);
+	expect(hours()).toBe("0");
+	fireEvent.click(screen.getByTitle("Previous Month"));
+	await waitFor(() => expect(hours()).toBe("8"));
+});
+
+test("Reset Month puts the days back and says so when the server delete fails", async () => {
+	seedSession();
+	fakeSupabase(...resetRoutes(503));
+	await bootApp();
+	await resetMonth();
+	expect(await screen.findByText(/Couldn't sync with the server/)).toBeTruthy();
+	await waitFor(() => expect(hours()).toBe("8"));
 });
